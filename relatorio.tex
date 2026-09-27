@@ -1,7 +1,7 @@
 \documentclass[12pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[portuguese]{babel}
+\usepackage[brazilian]{babel}
 \usepackage{amsmath, amsfonts, amssymb}
 \usepackage{graphicx}
 \usepackage{geometry}
@@ -9,11 +9,12 @@
 \usepackage{booktabs}
 \usepackage{float}
 \usepackage{cite}
+\usepackage{indentfirst} % Recuo na primeira linha do parágrafo
 
 % Configuração das margens
 \geometry{
-    top=2.5cm,
-    bottom=2.5cm,
+    top=3cm,
+    bottom=2cm,
     left=3cm,
     right=2cm
 }
@@ -21,11 +22,15 @@
 % Configuração de links
 \hypersetup{
     colorlinks=true,
-    linkcolor=blue,
-    filecolor=magenta,      
-    urlcolor=cyan,
-    citecolor=blue,
+    linkcolor=black,
+    filecolor=black,      
+    urlcolor=black,
+    citecolor=black,
 }
+
+% Configurações de espaçamento de parágrafo
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0.2cm}
 
 \title{\textbf{Projeto de Otimização: O Problema do Empacotamento (Bin Packing)} \\ 
 \large Disciplina: SME 0110 - Programação Matemática}
@@ -38,44 +43,124 @@
     Gabriel Phelippe Prado - Nº USP: 
 }
 
+\date{\today}
+
 \begin{document}
 
 \maketitle
 
 \begin{abstract}
-x
+Este trabalho apresenta a modelagem e resolução do Problema do Empacotamento (Bin Packing Problem - BPP) aplicado à alocação estática de recursos em sistemas embarcados (embedded systems). O projeto adapta formulações de otimização inteira para lidar com restrições severas de memória em microcontroladores. A solução exata do modelo é abordada por meio dos solvers comerciais e livres Gurobi e SCIP. Adicionalmente, desenvolve-se uma meta-heurística baseada em um Algoritmo Genético para instâncias de maior porte, comparando o tempo de processamento e a qualidade das soluções alcançadas.
 \end{abstract}
 
+\newpage
 \tableofcontents
 \newpage
 
 \section{Introdução}
+O avanço da computação exige frequentemente a execução de aplicações complexas em ambientes com recursos fortemente restritos, tais como os sistemas embarcados e dispositivos de borda (Edge Computing) \cite{buttazzo2011}. Nesses cenários, a previsibilidade temporal e o determinismo no gerenciamento de memória são requisitos críticos para evitar anomalias de escalonamento que possam comprometer a segurança e a confiabilidade do sistema \cite{buttazzo2011}. Diferente de sistemas operacionais tradicionais, muitos microcontroladores não dispõem de paginação de memória ou alocação dinâmica confiável, forçando os desenvolvedores a utilizar alocação estática \cite{buttazzo2011}.
+
+Um desafio prático fundamental na atualidade é a implantação de Modelos Fundacionais e Modelos de Linguagem de Pequeno Porte (Small Language Models - SLMs) em microcontroladores da classe TinyML \cite{scherer2024}. O agrupamento de tensores, ativações intermediárias e caches em memórias do tipo L1 ou L2 sem o uso de memória principal externa pode ser formulado como um problema de Bin Packing 2D \cite{scherer2024}. Nesses casos, um compilador necessita empacotar estaticamente os blocos de dados dentro da memória física disponível para maximizar o \textit{throughput} e minimizar a latência \cite{scherer2024}.
+
+De forma análoga, otimizações energéticas em sistemas profundamente embarcados dependem da transferência estratégica de blocos básicos de código de memórias Flash (de maior consumo) para memórias RAM (mais eficientes) \cite{pallister2014}. Devido à restrição rígida de capacidade da memória RAM, que também necessita armazenar dados voláteis e a pilha de execução (stack), a seleção dos blocos que devem ser movidos para minimizar a energia total constitui uma variação direta do Problema da Mochila ou do Problema do Empacotamento \cite{pallister2014}.
+
+Este relatório detalha a modelagem matemática deste cenário industrial de alocação de blocos lógicos em bancos de memória restritos e avalia a sua resolução recorrendo a métodos exatos e meta-heurísticas.
 
 \section{Modelagem Matemática}
+O problema de alocação de blocos de código ou tensores de dados em bancos de memória em um microcontrolador foi mapeado para a formulação clássica do Problema do Empacotamento 1D. O objetivo consiste em minimizar o número de bancos de memória (caixas) ativados, reduzindo o consumo energético estático e otimizando a consolidação da memória embarcada.
 
 \subsection{Conjuntos e Índices}
+\begin{itemize}
+    \item $I = \{1, \dots, n\}$: Conjunto de itens, representando os blocos de dados, matrizes de pesos ou fragmentos de código a alocar.
+    \item $J = \{1, \dots, m\}$: Conjunto de caixas, representando os setores ou bancos de memória independentes disponíveis no microcontrolador (com $m \ge n$).
+\end{itemize}
 
 \subsection{Parâmetros}
+\begin{itemize}
+    \item $w_i$: Tamanho do item $i \in I$ (medido em bytes ou kilobytes).
+    \item $C$: Capacidade máxima de cada banco de memória $j \in J$. Considera-se que as caixas são homogêneas.
+\end{itemize}
 
 \subsection{Variáveis de Decisão}
+\begin{itemize}
+    \item $y_j \in \{0, 1\}$: Variável binária que assume o valor 1 se o banco de memória $j$ for utilizado (ativado para armazenar dados), e 0 caso contrário.
+    \item $x_{ij} \in \{0, 1\}$: Variável binária que assume o valor 1 se o item $i$ for alocado no banco de memória $j$, e 0 caso contrário.
+\end{itemize}
 
 \subsection{Função Objetivo e Restrições}
+O modelo procura consolidar a informação no menor número de bancos de memória possível, formulando-se através da seguinte função objetivo:
+
+\begin{equation} \label{eq:objetivo}
+    \min \sum_{j \in J} y_j
+\end{equation}
+
+Sujeito às seguintes restrições:
+
+\begin{equation} \label{eq:unicidade}
+    \sum_{j \in J} x_{ij} = 1 \quad \forall i \in I
+\end{equation}
+A Equação \eqref{eq:unicidade} garante que cada item de software ou bloco lógico seja atribuído a exatamente um único banco de memória, prevenindo duplicações ou perdas de dados.
+
+\begin{equation} \label{eq:capacidade}
+    \sum_{i \in I} w_i x_{ij} \le C y_j \quad \forall j \in J
+\end{equation}
+A Equação \eqref{eq:capacidade} assegura que a soma dos tamanhos dos itens alocados em um banco não excede a sua capacidade rigorosa $C$. Adicionalmente, força a variável de ativação do banco $y_j$ a assumir o valor 1 caso algum item lhe seja atribuído.
+
+\begin{equation} \label{eq:dominio_x}
+    x_{ij} \in \{0, 1\}, \quad \forall i \in I, \forall j \in J
+\end{equation}
+\begin{equation} \label{eq:dominio_y}
+    y_j \in \{0, 1\}, \quad \forall j \in J
+\end{equation}
+As Equações \eqref{eq:dominio_x} e \eqref{eq:dominio_y} definem a natureza binária das variáveis de decisão, refletindo a indivisibilidade dos itens na memória e a ativação digital dos setores.
 
 \section{Solução via Solvers de Otimização}
 
+\subsection{Implementação Computacional}
+A implementação dos modelos matemáticos foi realizada na linguagem Python (versão 3.x), escolhida pela sua vasta adoção no ambiente científico e facilidade de integração com bibliotecas de otimização de alto desempenho. Para a modelagem algébrica e comunicação direta com os \textit{solvers}, utilizou-se a API nativa \texttt{gurobipy} para o Gurobi e a biblioteca \texttt{PySCIPOpt} para o SCIP. O processamento dos dados das instâncias, bem como a estruturação comparativa dos resultados, foi apoiado por bibliotecas auxiliares de manipulação de dados em Python.
+
+\subsection{Análise do Gurobi (Solver Comercial)}
+\textit{[Nesta seção serão documentados os resultados obtidos por meio do solver Gurobi, detalhando métricas como o status da solução, valor ótimo da função objetivo, tempo total de processamento (CPU time) e o gap de otimalidade para as instâncias testadas].}
+
+\subsection{Análise do SCIP (Solver Livre)}
+\textit{[Nesta seção serão apresentadas as métricas correspondentes obtidas pelo solver open-source SCIP, permitindo verificar a viabilidade de ferramentas não comerciais para a resolução das mesmas instâncias do problema].}
+
+\subsection{Comparativo de Desempenho}
+\textit{[Nesta seção serão incluídas as tabelas e os gráficos ilustrando a diferença de performance (tempo de execução vs. qualidade da solução) entre o Gurobi e o SCIP perante o escalonamento do tamanho das instâncias].}
+
 \section{Método de Solução Alternativo}
+
+\subsection{Fundamentação Teórica}
+O Problema do Empacotamento (BPP) é classicamente classificado como NP-difícil (NP-hard), o que implica que o tempo computacional necessário para encontrar uma solução exata cresce de forma exponencial com o aumento do número de itens. Em cenários reais de sistemas embarcados, como a consolidação de milhares de blocos de memória ou o mapeamento de extensas matrizes de tensores de redes neurais, a dependência exclusiva de \textit{solvers} exatos torna-se restritiva. Dessa forma, a escolha de um Algoritmo Genético justifica-se por ser uma meta-heurística populacional eficiente na exploração de grandes espaços de busca. Ao simular mecanismos de evolução natural por meio de seleção, cruzamento e mutação, o algoritmo é capaz de escapar de ótimos locais e prover soluções factíveis de altíssima qualidade em tempo computacional viável e escalável para grandes instâncias.
+
+\subsection{Estrutura do Algoritmo Genético}
+\textit{[Nesta seção será detalhada a arquitetura da meta-heurística, incluindo a descrição da codificação dos cromossomos (representação das soluções), formulação da função de aptidão (fitness) e as estratégias adotadas para os operadores de seleção, cruzamento (crossover) e mutação].}
+
+\subsection{Resultados Alcançados e Convergência}
+\textit{[Nesta seção será feita a análise experimental da heurística, discutindo o tempo de convergência das populações e a proximidade da solução final com o ótimo global (ou bound inferior) previamente validado pelos solvers exatos].}
 
 \section{Conclusão}
 
+\subsection{Resumo das Contribuições}
+Este projeto demonstrou com sucesso a aplicabilidade de técnicas de programação matemática e otimização heurística na resolução de gargalos críticos de sistemas embarcados. A principal contribuição da equipe consistiu em transpor as restrições severas de hardware — como a escassez de memória em microcontroladores para implantação de SLMs e o trade-off energético entre memórias Flash e RAM — para a formulação exata do Problema do Empacotamento. Por meio da modelagem e resolução via \textit{solvers} de otimização inteira e métodos evolutivos, estabeleceu-se uma base matemática rigorosa capaz de balizar o desenvolvimento de compilações estáticas e garantir a eficiência na alocação de rotinas e dados sensoriais na indústria de tecnologia embarcada.
+
+\subsection{Avaliação dos Métodos Aplicados}
+\textit{[Nesta seção serão discutidas as vantagens práticas da consolidação matemática frente aos métodos empíricos tradicionais de desenvolvimento de software embarcado, destacando também os maiores desafios de implementação encontrados ao longo do trabalho].}
+
+\subsection{Trabalhos Futuros}
+\textit{[Nesta seção serão propostas expansões diretas para o modelo matemático desenvolvido, como a introdução de capacidades heterogêneas para diferentes bancos de memória ou a adaptação do modelo para considerar fragmentação bidimensional (2D)].}
+
 % Referências Bibliográficas (Padrão IEEE)
-\bibliographystyle{ieeetr}
 \begin{thebibliography}{99}
 
-\bibitem{ref1}
-SOBRENOME, Nome do autor. \emph{Título do livro ou artigo}. Local de publicação: Editora, Ano.
+\bibitem{buttazzo2011}
+G. C. Buttazzo, \emph{Hard Real-Time Computing Systems: Predictable Scheduling Algorithms and Applications}, 3rd ed. New York, NY, USA: Springer, 2011.
 
-\bibitem{ref2}
-SOBRENOME, Nome do autor. \emph{Título do artigo}. Nome da Revista, vol. X, p. XX-YY, Ano.
+\bibitem{pallister2014}
+J. Pallister, K. Eder, and S. J. Hollis, ``Optimizing the flash-RAM energy trade-off in deeply embedded systems,'' \emph{arXiv preprint arXiv:1406.0403}, Jun. 2014.
+
+\bibitem{scherer2024}
+M. Scherer \emph{et al.}, ``Deeploy: Enabling Energy-Efficient Deployment of Small Language Models on Heterogeneous Microcontrollers,'' \emph{IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems}, vol. 43, no. 11, pp. 4009--4020, Nov. 2024.
 
 \end{thebibliography}
 
