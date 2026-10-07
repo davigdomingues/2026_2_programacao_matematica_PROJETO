@@ -50,7 +50,7 @@
 \maketitle
 
 \begin{abstract}
-Este trabalho apresenta a modelagem e resolução do Problema do Empacotamento (Bin Packing Problem - BPP) aplicado à alocação estática de recursos em sistemas embarcados (embedded systems). O projeto adapta formulações de otimização inteira para lidar com restrições severas de memória em microcontroladores. A solução exata do modelo é abordada por meio dos solvers comerciais e livres Gurobi e SCIP. Adicionalmente, desenvolve-se uma meta-heurística baseada em um Algoritmo Genético para instâncias de maior porte, comparando o tempo de processamento e a qualidade das soluções alcançadas.
+Este trabalho propõe uma variante do Problema do Empacotamento (Bin Packing Problem -- BPP) aplicada à alocação de memória em sistemas embarcados. O modelo considera operações com demandas conhecidas, durações discretas e reutilização temporal de blocos de memória. Além de escolher classes de memory pools e dimensionar a quantidade de blocos necessária em cada classe, a formulação empacota os pools em regiões de SRAM com capacidades possivelmente distintas. A solução exata será obtida por meio dos solvers Gurobi e SCIP, enquanto um método de solução alternativo será desenvolvido para instâncias de maior porte. A comparação entre os métodos considerará qualidade da solução, tempo de processamento e gap de otimalidade.
 \end{abstract}
 
 \newpage
@@ -58,97 +58,219 @@ Este trabalho apresenta a modelagem e resolução do Problema do Empacotamento (
 \newpage
 
 \section{Introdução}
-O avanço da computação exige frequentemente a execução de aplicações complexas em ambientes com recursos fortemente restritos, tais como os sistemas embarcados e dispositivos de borda (Edge Computing) \cite{buttazzo2011}. Nesses cenários, a previsibilidade temporal e o determinismo no gerenciamento de memória são requisitos críticos para evitar anomalias de escalonamento que possam comprometer a segurança e a confiabilidade do sistema \cite{buttazzo2011}. Diferente de sistemas operacionais tradicionais, muitos microcontroladores não dispõem de paginação de memória ou alocação dinâmica confiável, forçando os desenvolvedores a utilizar alocação estática \cite{buttazzo2011}.
+\subsection{Contextualização}
+Sistemas embarcados e dispositivos de borda executam aplicações sob restrições rigorosas de memória, processamento e energia. Nesses ambientes, a previsibilidade temporal e o gerenciamento determinístico dos recursos são importantes para a confiabilidade do sistema \cite{buttazzo2011}. Em particular, muitos microcontroladores não dispõem de mecanismos de memória virtual ou de alocação dinâmica suficientemente previsível, o que torna necessária a definição estática dos recursos utilizados durante a execução.
 
-Um desafio prático fundamental na atualidade é a implantação de Modelos Fundacionais e Modelos de Linguagem de Pequeno Porte (Small Language Models - SLMs) em microcontroladores da classe TinyML \cite{scherer2024}. O agrupamento de tensores, ativações intermediárias e caches em memórias do tipo L1 ou L2 sem o uso de memória principal externa pode ser formulado como um problema de Bin Packing 2D \cite{scherer2024}. Nesses casos, um compilador necessita empacotar estaticamente os blocos de dados dentro da memória física disponível para maximizar o \textit{throughput} e minimizar a latência \cite{scherer2024}.
+Uma aplicação relacionada é a implantação de modelos de aprendizado de máquina em microcontroladores. Tensores, ativações intermediárias e estruturas auxiliares podem ocupar regiões de memória distintas e, quando seus períodos de utilização não se sobrepõem, podem compartilhar blocos físicos. Trabalhos recentes sobre a implantação de modelos compactos em microcontroladores destacam justamente a necessidade de considerar simultaneamente as características dos dados e as diferentes memórias disponíveis \cite{scherer2024}. De modo semelhante, a distribuição de código e dados entre memórias Flash e RAM também envolve decisões de alocação sob restrições rígidas de capacidade e consumo energético \cite{pallister2014}.
 
-De forma análoga, otimizações energéticas em sistemas profundamente embarcados dependem da transferência estratégica de blocos básicos de código de memórias Flash (de maior consumo) para memórias RAM (mais eficientes) \cite{pallister2014}. Devido à restrição rígida de capacidade da memória RAM, que também necessita armazenar dados voláteis e a pilha de execução (stack), a seleção dos blocos que devem ser movidos para minimizar a energia total constitui uma variação direta do Problema da Mochila ou do Problema do Empacotamento \cite{pallister2014}.
+\subsection{Relação com o Problema do Empacotamento}
+O Problema do Empacotamento clássico consiste em alocar itens indivisíveis em caixas de capacidade limitada, minimizando uma medida de custo, como o número de caixas utilizadas. O problema estudado neste relatório é uma extensão dessa ideia. As operações representam demandas de uso de memória; os memory pools representam itens cujo tamanho depende do número de blocos reservados; e as regiões de SRAM representam as caixas do empacotamento.
 
-Este relatório detalha a modelagem matemática deste cenário industrial de alocação de blocos lógicos em bancos de memória restritos e avalia a sua resolução recorrendo a métodos exatos e meta-heurísticas.
+A formulação proposta não pretende reproduzir toda a complexidade de um escalonador de sistemas operacionais. Para manter o modelo compatível com o escopo do projeto e com o enunciado da disciplina \cite{enunciado}, as relações de precedência são removidas. Assim, as operações são consideradas independentes, mas continuam sujeitas a demandas, durações e a um horizonte de execução limitado. A reutilização temporal da memória permanece representada pela possibilidade de operações não simultâneas utilizarem os mesmos blocos.
+
+\subsection{Objetivo do trabalho}
+O objetivo é desenvolver e avaliar um modelo de programação inteira mista que determine o escalonamento das operações, a classe de pool utilizada, a quantidade de blocos reservada e a região de SRAM que receberá cada pool. A solução será investigada por meio de um solver comercial, um solver livre e um método alternativo, conforme requerido no enunciado.
 
 \section{Modelagem Matemática}
-O problema de alocação de blocos de código ou tensores de dados em bancos de memória em um microcontrolador foi mapeado para a formulação clássica do Problema do Empacotamento 1D. O objetivo consiste em minimizar o número de bancos de memória (caixas) ativados, reduzindo o consumo energético estático e otimizando a consolidação da memória embarcada.
+O problema é modelado como uma variante do BPP com reutilização temporal e dimensionamento endógeno dos itens. O tamanho de um pool não é conhecido previamente: ele depende do pico de operações simultâneas que utilizam a classe correspondente. Além disso, as regiões de SRAM podem possuir capacidades diferentes, de modo que o empacotamento deve respeitar a capacidade física de cada região.
 
 \subsection{Conjuntos e Índices}
 \begin{itemize}
-    \item $I = \{1, \dots, n\}$: Conjunto de itens, representando os blocos de dados, matrizes de pesos ou fragmentos de código a alocar.
-    \item $J = \{1, \dots, m\}$: Conjunto de caixas, representando os setores ou bancos de memória independentes disponíveis no microcontrolador (com $m \ge n$).
+    \item $K$: conjunto de tipos de operação, indexado por $k$;
+    \item $P = \{0,1,\ldots,H-1\}$: conjunto de períodos do horizonte de execução;
+    \item $S_k = \{0,1,\ldots,H-L_k\}$: possíveis instantes de início de uma operação do tipo $k$;
+    \item $J$: conjunto de classes candidatas de memory pools, indexado por $j$;
+    \item $B$: conjunto de regiões de SRAM, indexado por $b$.
 \end{itemize}
 
 \subsection{Parâmetros}
 \begin{itemize}
-    \item $w_i$: Tamanho do item $i \in I$ (medido em bytes ou kilobytes).
-    \item $C$: Capacidade máxima de cada banco de memória $j \in J$. Considera-se que as caixas são homogêneas.
+    \item $Q_k$: demanda total do tipo de operação $k$;
+    \item $L_k$: duração, em períodos, de cada execução do tipo $k$;
+    \item $s_k$: quantidade de memória necessária por uma execução do tipo $k$;
+    \item $c_j$: tamanho, em bytes, de cada bloco da classe de pool $j$;
+    \item $C_b$: capacidade da região de SRAM $b$;
+    \item $a_{kj}$: parâmetro binário igual a 1 se $c_j \geq s_k$ e 0 caso contrário;
+    \item $U_{jb}=\left\lfloor C_b/c_j\right\rfloor$: número máximo de blocos da classe $j$ que cabe na região $b$;
+    \item $P_{\max}$: número máximo opcional de pools instalados.
 \end{itemize}
 
-\subsection{Variáveis de Decisão}
+\subsection{Variáveis de decisão}
 \begin{itemize}
-    \item $y_j \in \{0, 1\}$: Variável binária que assume o valor 1 se o banco de memória $j$ for utilizado (ativado para armazenar dados), e 0 caso contrário.
-    \item $x_{ij} \in \{0, 1\}$: Variável binária que assume o valor 1 se o item $i$ for alocado no banco de memória $j$, e 0 caso contrário.
+    \item $x_{kj}\in\{0,1\}$: igual a 1 se o tipo $k$ utilizar a classe $j$;
+    \item $u_{kjt}\in\mathbb{Z}_{\geq 0}$: quantidade de operações do tipo $k$, associadas à classe $j$, iniciadas no período $t$;
+    \item $n_j\in\mathbb{Z}_{\geq 0}$: quantidade total de blocos reservados no pool da classe $j$;
+    \item $z_{jb}\in\{0,1\}$: igual a 1 se o pool da classe $j$ for instalado na região $b$;
+    \item $n_{jb}\in\mathbb{Z}_{\geq 0}$: quantidade de blocos da classe $j$ instalada na região $b$;
+    \item $y_b\in\{0,1\}$: igual a 1 se a região $b$ for utilizada.
 \end{itemize}
 
-\subsection{Função Objetivo e Restrições}
-O modelo procura consolidar a informação no menor número de bancos de memória possível, formulando-se através da seguinte função objetivo:
+Os domínios das variáveis são, portanto,
 
-\begin{equation} \label{eq:objetivo}
-    \min \sum_{j \in J} y_j
+\begin{equation}
+    x_{kj},z_{jb},y_b\in\{0,1\},\qquad
+    u_{kjt},n_j,n_{jb}\in\mathbb{Z}_{\geq 0}.
+    \label{eq:dominios}
 \end{equation}
 
-Sujeito às seguintes restrições:
+\subsection{Restrições de associação e demanda}
+Cada tipo de operação deve utilizar exatamente uma classe de pool compatível:
 
-\begin{equation} \label{eq:unicidade}
-    \sum_{j \in J} x_{ij} = 1 \quad \forall i \in I
+\begin{equation}
+    \sum_{j\in J}x_{kj}=1 \quad \forall k\in K.
+    \label{eq:associacao}
 \end{equation}
-A Equação \eqref{eq:unicidade} garante que cada item de software ou bloco lógico seja atribuído a exatamente um único banco de memória, prevenindo duplicações ou perdas de dados.
 
-\begin{equation} \label{eq:capacidade}
-    \sum_{i \in I} w_i x_{ij} \le C y_j \quad \forall j \in J
+\begin{equation}
+    x_{kj}\leq a_{kj} \quad \forall k\in K,\ j\in J.
+    \label{eq:compatibilidade}
 \end{equation}
-A Equação \eqref{eq:capacidade} assegura que a soma dos tamanhos dos itens alocados em um banco não excede a sua capacidade rigorosa $C$. Adicionalmente, força a variável de ativação do banco $y_j$ a assumir o valor 1 caso algum item lhe seja atribuído.
 
-\begin{equation} \label{eq:dominio_x}
-    x_{ij} \in \{0, 1\}, \quad \forall i \in I, \forall j \in J
+As demandas devem ser distribuídas integralmente ao longo do horizonte:
+
+\begin{equation} \label{eq:demanda}
+    \sum_{t\in S_k}u_{kjt}=Q_kx_{kj}
+    \quad \forall k\in K,\ j\in J.
 \end{equation}
-\begin{equation} \label{eq:dominio_y}
-    y_j \in \{0, 1\}, \quad \forall j \in J
+
+Assim, se uma classe não for escolhida, nenhuma operação do tipo correspondente poderá ser iniciada nela. Como todas as execuções de um mesmo tipo utilizam a mesma classe, a escolha de $x_{kj}$ também determina a compatibilidade de todas as suas execuções.
+
+\subsection{Horizonte e ocupação temporal}
+O horizonte é discretizado em $H$ períodos. Uma operação do tipo $k$ iniciada em $t$ ocupa memória no intervalo semiaberto $[t,t+L_k)$. Os instantes de início pertencem a $S_k$, garantindo que todas as execuções terminem antes do final do horizonte.
+
+Para cada classe, a quantidade de blocos reservados deve ser suficiente para atender ao maior número de operações simultâneas:
+
+\begin{equation}
+    \sum_{k\in K}\sum_{t\in S_k:\ t\leq p<t+L_k}u_{kjt}\leq n_j
+    \quad \forall j\in J,\ p\in P.
+    \label{eq:pico}
 \end{equation}
-As Equações \eqref{eq:dominio_x} e \eqref{eq:dominio_y} definem a natureza binária das variáveis de decisão, refletindo a indivisibilidade dos itens na memória e a ativação digital dos setores.
+
+\subsection{Instalação dos pools nas regiões de SRAM}
+Cada pool deve permanecer integralmente em uma única região. Por isso:
+
+\begin{equation}
+    \sum_{b\in B}z_{jb}\leq 1 \quad \forall j\in J,
+    \label{eq:unica-regiao}
+\end{equation}
+
+\begin{equation}
+    n_j=\sum_{b\in B}n_{jb} \quad \forall j\in J,
+    \label{eq:total-blocos}
+\end{equation}
+
+\begin{equation}
+    z_{jb}\leq n_{jb}\leq U_{jb}z_{jb}
+    \quad \forall j\in J,\ b\in B.
+    \label{eq:blocos-regiao}
+\end{equation}
+
+Para impedir que uma classe seja utilizada sem que seu pool exista em alguma região, impõe-se:
+
+\begin{equation}
+    x_{kj}\leq\sum_{b\in B}z_{jb}
+    \quad \forall k\in K,\ j\in J.
+    \label{eq:existencia-pool}
+\end{equation}
+
+A capacidade de cada região é respeitada por:
+
+\begin{equation}
+    \sum_{j\in J}c_jn_{jb}\leq C_by_b
+    \quad \forall b\in B.
+    \label{eq:capacidade-regiao}
+\end{equation}
+
+Opcionalmente, o número de pools instalados pode ser limitado por:
+
+\begin{equation}
+    \sum_{j\in J}\sum_{b\in B}z_{jb}\leq P_{\max}.
+    \label{eq:limite-pools}
+\end{equation}
+
+\subsection{Função objetivo lexicográfica}
+O modelo utiliza três critérios em ordem de prioridade. O primeiro minimiza a capacidade total das regiões ativadas:
+
+\begin{equation}
+    R=\sum_{b\in B}C_by_b.
+    \label{eq:reserva}
+\end{equation}
+
+O segundo minimiza a memória efetivamente ocupada pelos pools:
+
+\begin{equation}
+    M=\sum_{j\in J}\sum_{b\in B}c_jn_{jb}.
+    \label{eq:memoria}
+\end{equation}
+
+Por fim, a fragmentação interna é calculada pela diferença entre o tamanho do bloco escolhido e a demanda real da operação:
+
+\begin{equation}
+    F=\sum_{k\in K}\sum_{j\in J}Q_k(c_j-s_k)x_{kj}.
+    \label{eq:fragmentacao}
+\end{equation}
+
+A otimização é, portanto, lexicográfica:
+
+\begin{equation}
+    \min_{\mathrm{lex}}(R,M,F).
+    \label{eq:objetivo-lex}
+\end{equation}
+
+Essa prioridade significa que uma redução na fragmentação não pode justificar o uso de regiões com capacidade total maior nem o aumento da memória ocupada pelos pools.
+
+\subsection{Hipóteses e limitações do modelo}
+O modelo assume que as demandas $Q_k$, durações $L_k$ e necessidades de memória $s_k$ são conhecidas. As operações são indivisíveis, não podem ser interrompidas e não possuem relações de precedência. A remoção das precedências é uma simplificação deliberada para concentrar a análise na reutilização temporal e no empacotamento dos pools. Caso algum $L_k$ seja maior que $H$, a instância é inviável para esse horizonte. Da mesma forma, uma operação sem classe compatível não pode ser atendida.
+
+Embora o cenário seja inspirado em sistemas embarcados e em problemas de alocação de memória, a formulação permanece uma variante de Bin Packing: os pools são os itens, as regiões de SRAM são as caixas e as restrições de capacidade correspondem ao empacotamento.
 
 \section{Solução via Solvers de Otimização}
 
 \subsection{Implementação Computacional}
-A implementação dos modelos matemáticos foi realizada na linguagem Python (versão 3.x), escolhida pela sua vasta adoção no ambiente científico e facilidade de integração com bibliotecas de otimização de alto desempenho. Para a modelagem algébrica e comunicação direta com os \textit{solvers}, utilizou-se a API nativa \texttt{gurobipy} para o Gurobi e a biblioteca \texttt{PySCIPOpt} para o SCIP. O processamento dos dados das instâncias, bem como a estruturação comparativa dos resultados, foi apoiado por bibliotecas auxiliares de manipulação de dados em Python.
+As implementações serão desenvolvidas em Python 3, linguagem escolhida pela disponibilidade de bibliotecas científicas e pela integração com solvers de programação inteira. O modelo será implementado separadamente com a API \texttt{gurobipy}, para o Gurobi, e com a biblioteca \texttt{PySCIPOpt}, para o SCIP. As duas implementações deverão utilizar as mesmas instâncias, parâmetros e critérios de parada, permitindo uma comparação controlada.
+
+\subsection{Construção das instâncias}
+As instâncias serão compostas por tipos de operação, demandas, durações, necessidades de memória, classes de pool e regiões de SRAM. Serão considerados diferentes tamanhos de horizonte e diferentes quantidades de operações para avaliar o comportamento dos métodos à medida que o problema cresce. Os dados e os critérios utilizados para gerar as instâncias serão descritos na versão final do relatório.
+
+\subsection{Estratégia de otimização lexicográfica}
+A prioridade entre $R$, $M$ e $F$ será implementada em três etapas. Primeiro, será minimizado $R$. Em seguida, será fixado o melhor valor encontrado para esse critério e será minimizado $M$. Por fim, mantendo fixados os melhores valores de $R$ e $M$, será minimizado $F$. Essa estratégia torna explícita a ordem de prioridade e evita que uma ponderação arbitrária altere o significado dos objetivos.
 
 \subsection{Análise do Gurobi (Solver Comercial)}
-\textit{[Nesta seção serão documentados os resultados obtidos por meio do solver Gurobi, detalhando métricas como o status da solução, valor ótimo da função objetivo, tempo total de processamento (CPU time) e o gap de otimalidade para as instâncias testadas].}
+\textit{[A ser desenvolvida após a implementação. Serão apresentados, para cada instância, o status da solução, os valores de $R$, $M$ e $F$, o tempo de processamento, o número de variáveis e restrições e o gap de otimalidade informado pelo Gurobi.]}
 
 \subsection{Análise do SCIP (Solver Livre)}
-\textit{[Nesta seção serão apresentadas as métricas correspondentes obtidas pelo solver open-source SCIP, permitindo verificar a viabilidade de ferramentas não comerciais para a resolução das mesmas instâncias do problema].}
+\textit{[A ser desenvolvida após a implementação. Serão registradas as mesmas métricas obtidas com o Gurobi, utilizando as mesmas instâncias e condições experimentais. A análise permitirá verificar a qualidade das soluções e o comportamento do solver livre.]}
 
 \subsection{Comparativo de Desempenho}
-\textit{[Nesta seção serão incluídas as tabelas e os gráficos ilustrando a diferença de performance (tempo de execução vs. qualidade da solução) entre o Gurobi e o SCIP perante o escalonamento do tamanho das instâncias].}
+\textit{[A ser desenvolvida após a execução dos experimentos. Serão incluídas tabelas e gráficos comparando tempo, status, gap e valores dos objetivos para o Gurobi e o SCIP. A comparação deverá distinguir soluções ótimas, soluções factíveis e eventuais limites de tempo.]}
 
 \section{Método de Solução Alternativo}
 
 \subsection{Fundamentação Teórica}
-O Problema do Empacotamento (BPP) é classicamente classificado como NP-difícil (NP-hard), o que implica que o tempo computacional necessário para encontrar uma solução exata cresce de forma exponencial com o aumento do número de itens. Em cenários reais de sistemas embarcados, como a consolidação de milhares de blocos de memória ou o mapeamento de extensas matrizes de tensores de redes neurais, a dependência exclusiva de \textit{solvers} exatos torna-se restritiva. Dessa forma, a escolha de um Algoritmo Genético justifica-se por ser uma meta-heurística populacional eficiente na exploração de grandes espaços de busca. Ao simular mecanismos de evolução natural por meio de seleção, cruzamento e mutação, o algoritmo é capaz de escapar de ótimos locais e prover soluções factíveis de altíssima qualidade em tempo computacional viável e escalável para grandes instâncias.
+O BPP é um problema NP-difícil, de modo que a resolução exata pode se tornar custosa à medida que aumentam o número de operações, períodos, classes e regiões. Em cenários de sistemas embarcados, uma solução aproximada pode ser útil quando o tempo de resposta é mais importante que a prova imediata de otimalidade. Por esse motivo, será investigado um Algoritmo Genético como método alternativo.
+
+\subsection{Representação das soluções}
+\textit{[A ser desenvolvida. A representação deverá codificar as decisões de início das operações e, quando necessário, as escolhas de classes e regiões. A codificação será definida de modo que a demanda de cada operação seja atendida e que as restrições de capacidade possam ser verificadas.]}
 
 \subsection{Estrutura do Algoritmo Genético}
-\textit{[Nesta seção será detalhada a arquitetura da meta-heurística, incluindo a descrição da codificação dos cromossomos (representação das soluções), formulação da função de aptidão (fitness) e as estratégias adotadas para os operadores de seleção, cruzamento (crossover) e mutação].}
+\textit{[A ser desenvolvida. Esta seção descreverá a população inicial, a função de aptidão, a seleção, o cruzamento, a mutação, o elitismo e o critério de parada. A função de aptidão deverá respeitar a prioridade lexicográfica entre $R$, $M$ e $F$, ou utilizar uma penalização comprovadamente equivalente.]}
+
+\subsection{Tratamento da inviabilidade}
+\textit{[A ser desenvolvida. Serão descritos os mecanismos utilizados para impedir ou penalizar soluções que violem a demanda, o horizonte, a compatibilidade entre operação e classe ou a capacidade das regiões de SRAM.]}
 
 \subsection{Resultados Alcançados e Convergência}
-\textit{[Nesta seção será feita a análise experimental da heurística, discutindo o tempo de convergência das populações e a proximidade da solução final com o ótimo global (ou bound inferior) previamente validado pelos solvers exatos].}
+\textit{[A ser desenvolvida após a implementação. Serão analisados o tempo de execução, a evolução da melhor aptidão, a estabilidade entre execuções e a diferença entre a solução heurística e a melhor solução obtida pelos solvers ou seus limites inferiores.]}
 
 \section{Conclusão}
 
 \subsection{Resumo das Contribuições}
-Este projeto demonstrou com sucesso a aplicabilidade de técnicas de programação matemática e otimização heurística na resolução de gargalos críticos de sistemas embarcados. A principal contribuição da equipe consistiu em transpor as restrições severas de hardware — como a escassez de memória em microcontroladores para implantação de SLMs e o trade-off energético entre memórias Flash e RAM — para a formulação exata do Problema do Empacotamento. Por meio da modelagem e resolução via \textit{solvers} de otimização inteira e métodos evolutivos, estabeleceu-se uma base matemática rigorosa capaz de balizar o desenvolvimento de compilações estáticas e garantir a eficiência na alocação de rotinas e dados sensoriais na indústria de tecnologia embarcada.
+\textit{[A ser desenvolvida após a conclusão dos experimentos. A seção deverá sintetizar a formulação, as implementações, os resultados dos dois solvers e o desempenho do método alternativo, sem antecipar conclusões que ainda não tenham sido verificadas.]}
 
 \subsection{Avaliação dos Métodos Aplicados}
-\textit{[Nesta seção serão discutidas as vantagens práticas da consolidação matemática frente aos métodos empíricos tradicionais de desenvolvimento de software embarcado, destacando também os maiores desafios de implementação encontrados ao longo do trabalho].}
+\textit{[A ser desenvolvida. Serão discutidas as vantagens e limitações da solução exata e da meta-heurística, considerando qualidade, tempo de processamento, escalabilidade e capacidade de fornecer certificados de otimalidade.]}
 
 \subsection{Trabalhos Futuros}
-\textit{[Nesta seção serão propostas expansões diretas para o modelo matemático desenvolvido, como a introdução de capacidades heterogêneas para diferentes bancos de memória ou a adaptação do modelo para considerar fragmentação bidimensional (2D)].}
+\textit{[Como extensões, poderão ser incluídas relações de precedência, preempção, múltiplos recursos, restrições bidimensionais ou tridimensionais e custos energéticos associados às diferentes regiões de memória. Essas extensões não fazem parte do modelo principal deste relatório.]}
 
 % Referências Bibliográficas (Padrão IEEE)
 \begin{thebibliography}{99}
@@ -161,6 +283,9 @@ J. Pallister, K. Eder, and S. J. Hollis, ``Optimizing the flash-RAM energy trade
 
 \bibitem{scherer2024}
 M. Scherer \emph{et al.}, ``Deeploy: Enabling Energy-Efficient Deployment of Small Language Models on Heterogeneous Microcontrollers,'' \emph{IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems}, vol. 43, no. 11, pp. 4009--4020, Nov. 2024.
+
+\bibitem{enunciado}
+SME 0110, ``Projeto de Otimização: O Problema do Empacotamento (Bin Packing),'' enunciado da disciplina, material didático fornecido para o projeto.
 
 \end{thebibliography}
 
