@@ -140,7 +140,7 @@ Consequentemente, se uma classe não for escolhida, nenhuma operação do tipo c
 \subsection{Horizonte e ocupação temporal}
 O horizonte de execução é discretizado em $H$ períodos. Quando uma operação do tipo $k$ é iniciada no instante $t$, ela ocupa memória durante o intervalo semiaberto $[t,t+L_k)$. A definição de $S_k$ restringe os instantes de início de modo que toda execução seja concluída antes do encerramento do horizonte.
 
-Para cada classe de pool, a quantidade de blocos reservados deve ser suficiente para atender ao maior número de operações simultâneas ao longo do horizonte. Assim, para todo período $p$, impõe-se:
+Na restrição a seguir, $t$ e $p$ têm papéis diferentes. O índice $t$ representa o instante em que uma operação é iniciada, enquanto $p$ representa um período fixo usado para verificar a ocupação da memória. Uma operação iniciada em $t$ ocupa o período $p$ exatamente quando $t\leq p<t+L_k$. Portanto, para cada período $p$, somam-se somente as operações que estão em execução nesse período. A quantidade de blocos reservados deve ser suficiente para atender ao maior número de operações simultâneas ao longo de todo o horizonte:
 
 \begin{equation}
     \sum_{k\in K}\sum_{t\in S_k:\ t\leq p<t+L_k}u_{kjt}\leq n_j
@@ -217,8 +217,8 @@ Opcionalmente, o número de pools instalados pode ser limitado por:
     \label{eq:limite-pools}
 \end{equation}
 
-\subsection{Função objetivo lexicográfica}
-O modelo utiliza três critérios em ordem de prioridade. Primeiro, minimiza-se a capacidade total das regiões ativadas:
+\subsection{Função objetivo lexicográfica ponderada}
+O modelo utiliza três critérios, com maior importância para a capacidade total reservada, importância intermediária para a memória ocupada e menor importância para a fragmentação. Primeiro, define-se a capacidade total das regiões ativadas:
 
 \begin{equation}
     R=\sum_{b\in B}C_by_b.
@@ -232,21 +232,28 @@ Em seguida, minimiza-se a memória efetivamente ocupada pelos pools:
     \label{eq:memoria}
 \end{equation}
 
-Por fim, minimiza-se a fragmentação interna, calculada como a diferença entre o tamanho do bloco escolhido e a demanda real da operação:
+Por fim, define-se a fragmentação interna, calculada como a diferença entre o tamanho do bloco escolhido e a demanda real da operação:
 
 \begin{equation}
     F=\sum_{k\in K}\sum_{j\in J}Q_k(c_j-s_k)x_{kj}.
     \label{eq:fragmentacao}
 \end{equation}
 
-A otimização é, portanto, lexicográfica:
+Como $R$, $M$ e $F$ são grandezas com unidades e escalas diferentes, seus valores são normalizados por constantes positivas $\overline{R}$, $\overline{M}$ e $\overline{F}$, que podem ser obtidas a partir de limites superiores válidos para a instância. A função objetivo passa a ser uma soma ponderada:
 
 \begin{equation}
-    \min_{\mathrm{lex}}(R,M,F).
-    \label{eq:objetivo-lex}
+    \min\quad
+    \lambda_R\frac{R}{\overline{R}}
+    +\lambda_M\frac{M}{\overline{M}}
+    +\lambda_F\frac{F}{\overline{F}},
+    \qquad
+    \lambda_R+\lambda_M+\lambda_F=1,
+    \qquad
+    \lambda_R>\lambda_M>\lambda_F\geq 0.
+    \label{eq:objetivo-ponderado}
 \end{equation}
 
-Essa prioridade significa que uma redução na fragmentação não pode justificar o uso de regiões com capacidade total maior ou o aumento da memória ocupada pelos pools.
+Os pesos devem ser definidos antes dos experimentos e mantidos iguais para os dois solvers e para o método alternativo. Como exemplo, pode-se utilizar $(\lambda_R,\lambda_M,\lambda_F)=(0{,}6,0{,}3,0{,}1)$, caso em que a redução da capacidade reservada recebe a maior prioridade, seguida pela redução da memória ocupada e, por fim, da fragmentação. Diferentemente da formulação lexicográfica pura, a soma ponderada permite que uma melhora em um critério de menor prioridade compense parcialmente uma piora em um critério de maior prioridade.
 
 \subsection{Hipóteses e limitações do modelo}
 O modelo assume que as demandas $Q_k$, as durações $L_k$ e as necessidades de memória $s_k$ são conhecidas. As operações são indivisíveis, não podem ser interrompidas e não possuem relações de precedência. A remoção das precedências é uma simplificação deliberada, adotada para concentrar a análise na reutilização temporal e no empacotamento dos pools. Caso a aplicação utilize segregação por categorias, a função $g(j)$ também deverá ser fornecida como parte da instância. Além disso, se algum $L_k$ for maior que $H$, a instância será inviável para o horizonte considerado; da mesma forma, uma operação sem classe compatível não poderá ser atendida.
@@ -276,7 +283,7 @@ O BPP é um problema NP-difícil, de modo que a resolução exata pode se tornar
 \textit{[A ser desenvolvida. A representação deverá codificar as decisões relativas ao início das operações e, quando necessário, à escolha das classes e das regiões. A codificação será definida de modo a atender à demanda de cada operação e permitir a verificação das restrições de capacidade e de segregação entre categorias.]}
 
 \subsection{Estrutura do Algoritmo Genético}
-\textit{[A ser desenvolvida. Esta seção descreverá a população inicial, a função de aptidão, os mecanismos de seleção, cruzamento e mutação, o elitismo e o critério de parada. A função de aptidão deverá respeitar a prioridade lexicográfica entre $R$, $M$ e $F$ ou utilizar uma penalização cuja equivalência seja devidamente justificada.]}
+\textit{[A ser desenvolvida. Esta seção descreverá a população inicial, a função de aptidão, os mecanismos de seleção, cruzamento e mutação, o elitismo e o critério de parada. A função de aptidão deverá utilizar a mesma soma ponderada normalizada da Equação \eqref{eq:objetivo-ponderado}, além das penalizações necessárias para soluções inviáveis.]}
 
 \subsection{Tratamento da inviabilidade}
 \textit{[A ser desenvolvida. Serão descritos os mecanismos utilizados para impedir ou penalizar soluções que violem o atendimento da demanda, o horizonte de execução, a compatibilidade entre operação e classe, a capacidade das regiões de SRAM ou a segregação entre categorias.]}
