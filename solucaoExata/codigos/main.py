@@ -13,13 +13,14 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-# Quando chamado como modulo, os imports relativos preservam a estrutura do pacote.
-if __package__:
+try:
+    # Quando chamado como modulo, os imports relativos preservam a estrutura do pacote.
     from .gurobi_solver import solve as solve_gurobi
     from .model import Instance, sample_instance
     from .output import save_results, save_text_results
     from .scip_solver import solve as solve_scip
-else:
+
+except ImportError:
     # Quando chamado como arquivo, a raiz do projeto entra no sys.path.
     project_root = Path(__file__).resolve().parents[2]
     sys.path.insert(0, str(project_root))
