@@ -19,6 +19,7 @@ python3 -m solucaoExata.codigos.main --solver both
 python3 -m solucaoExata.codigos.main --solver gurobi --time-limit 60
 python3 -m solucaoExata.codigos.main --solver scip --time-limit 60
 python3 -m solucaoExata.codigos.main --solver both --output solucaoExata/resultados/minha_execucao.json
+python3 -m solucaoExata.codigos.main --solver both --instance solucaoExata/dados/instancia_exemplo.json
 ```
 
 Alternativamente, estando dentro de `solucaoExata`, use:
@@ -74,7 +75,9 @@ O modelo usa soma ponderada, e não otimização lexicográfica estrita; essa te
 Os componentes da solução exata estão separados por responsabilidade:
 
 - `solucaoExata/codigos/main.py`: argumentos de execução e coordenação dos solvers;
+- `solucaoExata/codigos/data_loader.py`: leitura e validação das instâncias JSON;
 - `solucaoExata/codigos/model.py`: instância, validação, parâmetros derivados e função objetivo;
+- `solucaoExata/dados/`: arquivos JSON com os dados de cada cenário;
 - `solucaoExata/codigos/gurobi_solver.py`: construção e execução do modelo no Gurobi;
 - `solucaoExata/codigos/scip_solver.py`: construção e execução do modelo no SCIP;
 - `solucaoExata/codigos/output.py`: gravação dos resultados em JSON e TXT;
@@ -84,8 +87,8 @@ Os componentes da solução exata estão separados por responsabilidade:
 
 ### Fluxo da execução
 
-1. `main.py` interpreta `--solver`, `--time-limit` e `--output`.
-2. `sample_instance()` cria a instância demonstrativa.
+1. `main.py` interpreta `--solver`, `--instance`, `--time-limit` e `--output`.
+2. `data_loader.py` lê o arquivo JSON selecionado e cria uma `Instance` validada.
 3. `Instance.validate()` verifica dimensões, domínios, horizonte, pesos e compatibilidade.
 4. `model_parameters()` calcula os parâmetros derivados da formulação.
 5. `gurobi_solver.solve()` e/ou `scip_solver.solve()` constroem o mesmo modelo usando APIs diferentes.
@@ -162,4 +165,4 @@ O JSON preserva a instância completa e uma lista de resultados, sendo adequado 
 
 ### Alteração da instância
 
-Para testar outro cenário, altere `sample_instance()` em `model.py` ou crie uma nova função que retorne `Instance`. Não é necessário modificar os módulos dos solvers: eles consomem a mesma interface e continuam gerando a mesma estrutura de resultados.
+Para testar outro cenário, copie `solucaoExata/dados/instancia_exemplo.json`, altere os valores e informe o novo arquivo com `--instance`. Não é necessário modificar os módulos dos solvers: eles consomem a mesma interface e continuam gerando a mesma estrutura de resultados.

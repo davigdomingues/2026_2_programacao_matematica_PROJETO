@@ -198,7 +198,16 @@ Para representar essa característica, cada pool candidato recebe uma categoria 
     \label{eq:categorias-pools}
 \end{equation}
 
-Os limites apresentados são apenas ilustrativos e deverão ser definidos de acordo com a instância e o contexto da aplicação. O aspecto essencial é que a categoria seja um atributo previamente conhecido de cada pool candidato, e não uma decisão criada pelo solver. Para impedir que pools de categorias diferentes sejam instalados na mesma região de SRAM, impõe-se:
+
+Na persepctiva do arquivo de dados JSON, a mesma classificação poderia ser representada por um vetor de categorias, como:
+\begin{equation}
+    (g(0),g(1),g(2),g(3))=
+    (\text{comunicação},\text{comunicação},
+    \text{crítica},\text{não crítica}).
+    \label{eq:categorias-pools-json}
+\end{equation}
+
+Para outro cenário, basta alterar esse vetor no arquivo da instância, sem modificar o modelo ou os solvers. O aspecto essencial é que a categoria seja um atributo previamente conhecido de cada pool candidato, e não uma decisão criada pelo solver. Para impedir que pools de categorias diferentes sejam instalados na mesma região de SRAM, impõe-se:
 
 \begin{equation}
     z_{jb}+z_{j'b}\leq 1
@@ -217,7 +226,7 @@ Opcionalmente, o número de pools instalados pode ser limitado por:
     \label{eq:limite-pools}
 \end{equation}
 
-\subsection{Função objetivo lexicográfica ponderada}
+\subsection{Função objetivo ponderada}
 O modelo utiliza três critérios, com maior importância para a capacidade total reservada, importância intermediária para a memória ocupada e menor importância para a fragmentação. Primeiro, define-se a capacidade total das regiões ativadas:
 
 \begin{equation}
@@ -263,9 +272,9 @@ Embora o cenário seja inspirado em sistemas embarcados e em problemas de aloca�
 \section{Solução via Solvers de Otimização}
 
 \subsection{Implementação Computacional}
-A implementação dos modelos matemáticos foi realizada na linguagem Python (versão 3.x), escolhida pela sua adoção no ambiente científico e pela integração com bibliotecas de otimização. O pacote \texttt{solucaoExata/codigos} organiza os dados da instância, valida os parâmetros, calcula os parâmetros derivados $a_{kj}$ e $U_{jb}$ e constrói o modelo de programação inteira. O módulo \texttt{main.py} coordena a execução, \texttt{model.py} concentra os dados e expressões comuns, \texttt{gurobi\_solver.py} e \texttt{scip\_solver.py} implementam os respectivos adaptadores, e \texttt{output.py} grava os resultados em JSON e TXT.
+A implementação dos modelos matemáticos foi realizada na linguagem Python (versão 3.x), escolhida pela sua adoção no ambiente científico e pela integração com bibliotecas de otimização. Os arquivos JSON em \texttt{solucaoExata/dados} armazenam os cenários de entrada; o módulo \texttt{data\_loader.py} os converte em objetos \texttt{Instance}; \texttt{main.py} coordena a execução; \texttt{model.py} valida os parâmetros, calcula os parâmetros derivados $a_{kj}$ e $U_{jb}$ e concentra as expressões comuns; \texttt{gurobi\_solver.py} e \texttt{scip\_solver.py} implementam os respectivos adaptadores; e \texttt{output.py} grava os resultados em JSON e TXT.
 
-A instância é representada pelos vetores de demanda, duração, necessidade de memória, tamanho dos blocos, capacidade das regiões e categoria dos pools. Para cada operação, são criadas variáveis binárias $x_{kj}$ e variáveis inteiras $u_{kjt}$; para os pools, são criadas as variáveis $n_j$, $z_{jb}$ e $n_{jb}$; e, para as regiões, são criadas as variáveis binárias $y_b$. As restrições de compatibilidade, atendimento da demanda, ocupação temporal, instalação, capacidade e segregação são adicionadas diretamente conforme a formulação apresentada na \hyperref[sec:modelagem]{Seção de Modelagem Matemática}.
+A instância é representada em um arquivo JSON pelos vetores de demanda, duração, necessidade de memória, tamanho dos blocos, capacidade das regiões e categoria dos pools. Para cada operação, são criadas variáveis binárias $x_{kj}$ e variáveis inteiras $u_{kjt}$; para os pools, são criadas as variáveis $n_j$, $z_{jb}$ e $n_{jb}$; e, para as regiões, são criadas as variáveis binárias $y_b$. As restrições de compatibilidade, atendimento da demanda, ocupação temporal, instalação, capacidade e segregação são adicionadas diretamente conforme a formulação apresentada na \hyperref[sec:modelagem]{Seção de Modelagem Matemática}.
 
 O código possui dois backends independentes: a API \texttt{gurobipy} para o Gurobi e a biblioteca \texttt{PySCIPOpt} para o SCIP. Ambos recebem a mesma instância, os mesmos pesos $(0{,}6,0{,}3,0{,}1)$, o mesmo limite de tempo e a mesma função objetivo normalizada. Dessa forma, a comparação não altera a formulação matemática entre os solvers. As bibliotecas são importadas somente quando o respectivo backend é executado, permitindo validar a estrutura do programa mesmo em ambientes que não possuam os dois solvers instalados.
 
