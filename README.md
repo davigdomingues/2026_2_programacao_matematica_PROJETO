@@ -1,3 +1,165 @@
 # 2026_2_programacao_matematica_PROJETO
 
 Este trabalho tem como objetivo aprofundar o conhecimento em otimização inteira, aplicando os conceitos teóricos na modelagem e na solução do Problema do Empacotamento (Bin Packing Problem - BPP) e suas variantes em contextos práticos e industriais.
+
+## Solução exata
+
+O arquivo `solucaoExata/codigos/main.py` implementa a formulação descrita em `relatorio.tex`. A instância considera operações com demanda e duração, classes de memory pools e regiões de SRAM. O modelo decide a classe, o início das operações, a quantidade de blocos, a região de cada pool e as regiões utilizadas.
+
+A função objetivo minimiza a soma ponderada normalizada de capacidade reservada (`R`), memória ocupada (`M`) e fragmentação (`F`), com pesos `(0.6, 0.3, 0.1)`.
+
+### Execução
+
+As dependências são importadas somente quando o respectivo solver é solicitado:
+
+Os comandos abaixo devem ser executados a partir da raiz do projeto:
+
+```bash
+python3 -m solucaoExata.codigos.main --solver both
+python3 -m solucaoExata.codigos.main --solver gurobi --time-limit 60
+python3 -m solucaoExata.codigos.main --solver scip --time-limit 60
+python3 -m solucaoExata.codigos.main --solver both --output solucaoExata/resultados/minha_execucao.json
+```
+
+Alternativamente, estando dentro de `solucaoExata`, use:
+
+```bash
+python3 -m codigos.main --solver both
+```
+
+Também é possível executar o arquivo diretamente a partir da raiz do projeto:
+
+```bash
+python3 solucaoExata/codigos/main.py --solver both
+```
+
+O comando `python3 -m main` não é válido na raiz, pois não existe um módulo `main.py` nesse diretório.
+
+### Configuração do ambiente
+
+É recomendado usar um ambiente virtual para manter as dependências isoladas e evitar bloqueios de instalação global, como os impostos pelo PEP 668 em algumas distribuições Linux. Os comandos a seguir devem ser executados a partir da raiz do projeto.
+
+Em Linux e macOS:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install gurobipy pyscipopt
+```
+
+No Windows (PowerShell):
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install gurobipy pyscipopt
+```
+
+Com o ambiente ativado, execute o programa com o interpretador `python`:
+
+```bash
+python -m solucaoExata.codigos.main --solver both
+```
+
+Se o comando `python3` não estiver disponível no Linux ou macOS, use `python` no lugar dele. No VS Code, selecione o interpretador do ambiente virtual com `Python: Select Interpreter`: `./.venv/bin/python` em Linux/macOS ou `./.venv/Scripts/python.exe` no Windows.
+
+O Gurobi também requer uma licença válida. Os resultados são gravados por padrão em `solucaoExata/resultados/resultados_simulacoes.json` e `solucaoExata/resultados/resultados_simulacoes.txt`; o caminho do JSON pode ser alterado com `--output`, e o TXT recebe automaticamente o mesmo nome-base. Ambos contêm a instância utilizada e uma entrada por solver, com status, objetivo, `R`, `M`, `F`, tempo, número de variáveis, número de restrições e gap. Se uma API não estiver instalada, o solver correspondente aparece com status `UNAVAILABLE` e a mensagem de erro.
+
+O modelo usa soma ponderada, e não otimização lexicográfica estrita; essa terminologia deve permanecer consistente no relatório.
+
+### Organização do código
+
+Os componentes da solução exata estão separados por responsabilidade:
+
+- `solucaoExata/codigos/main.py`: argumentos de execução e coordenação dos solvers;
+- `solucaoExata/codigos/model.py`: instância, validação, parâmetros derivados e função objetivo;
+- `solucaoExata/codigos/gurobi_solver.py`: construção e execução do modelo no Gurobi;
+- `solucaoExata/codigos/scip_solver.py`: construção e execução do modelo no SCIP;
+- `solucaoExata/codigos/output.py`: gravação dos resultados em JSON e TXT;
+- `solucaoExata/resultados/`: arquivos gerados pelas simulações.
+
+## Documentação técnica da implementação
+
+### Fluxo da execução
+
+1. `main.py` interpreta `--solver`, `--time-limit` e `--output`.
+2. `sample_instance()` cria a instância demonstrativa.
+3. `Instance.validate()` verifica dimensões, domínios, horizonte, pesos e compatibilidade.
+4. `model_parameters()` calcula os parâmetros derivados da formulação.
+5. `gurobi_solver.solve()` e/ou `scip_solver.solve()` constroem o mesmo modelo usando APIs diferentes.
+6. Cada backend resolve o modelo e retorna um dicionário padronizado de métricas.
+7. `output.py` grava os resultados em JSON e TXT.
+
+### Estrutura da instância
+
+`Instance` é uma dataclass imutável. Seus campos correspondem aos dados do relatório:
+
+| Campo | Correspondência | Descrição |
+| --- | --- | --- |
+| `horizon` | $H$ | Número de períodos disponíveis. |
+| `demand[k]` | $Q_k$ | Número de execuções do tipo $k$. |
+| `duration[k]` | $L_k$ | Duração de cada execução do tipo $k$. |
+| `memory[k]` | $s_k$ | Memória exigida por uma execução. |
+| `block_size[j]` | $c_j$ | Tamanho do bloco do pool $j$. |
+| `region_capacity[b]` | $C_b$ | Capacidade da região $b$. |
+| `category[j]` | $g(j)$ | Categoria do pool $j$. |
+| `weights` | $(\lambda_R,\lambda_M,\lambda_F)$ | Pesos da soma ponderada. |
+| `max_pools` | $P_{\max}$ | Limite opcional de pools instalados. |
+
+Os índices são baseados em zero. As propriedades `operations`, `pools` e `regions` fornecem os conjuntos de índices usados pelos modelos.
+
+### Variáveis implementadas
+
+Os dois backends criam as mesmas variáveis matemáticas:
+
+- `x[k,j]`: classe de pool escolhida pelo tipo de operação;
+- `starts[k,j,t]`: quantidade de execuções iniciadas no período $t$;
+- `blocks[j]`: quantidade total de blocos do pool;
+- `installed[j,b]`: indica a região onde o pool foi instalado;
+- `blocks_region[j,b]`: blocos do pool reservados em uma região;
+- `used_region[b]`: indica se a região de SRAM foi ativada.
+
+Todas as variáveis de alocação são binárias e as variáveis de quantidade são inteiras não negativas.
+
+### Restrições implementadas
+
+As restrições são adicionadas nos dois solvers na mesma ordem lógica:
+
+1. Cada operação escolhe exatamente uma classe compatível.
+2. A demanda de cada operação é distribuída entre os instantes admissíveis.
+3. A ocupação simultânea em cada período não pode exceder o número de blocos do pool.
+4. Cada pool é instalado em no máximo uma região.
+5. A quantidade total do pool é igual à soma das quantidades instaladas nas regiões.
+6. Um pool instalado possui pelo menos um bloco e respeita $U_{jb}=\lfloor C_b/c_j\rfloor$.
+7. Uma classe só pode ser usada se seu pool estiver instalado.
+8. A soma dos blocos em cada região respeita a capacidade de SRAM.
+9. Pools de categorias diferentes não compartilham a mesma região.
+10. `max_pools`, quando definido, limita o número de pools instalados.
+
+### Função objetivo e métricas
+
+O modelo calcula:
+
+- $R$: capacidade total das regiões ativadas;
+- $M$: memória efetivamente ocupada pelos pools;
+- $F$: fragmentação interna causada pelo tamanho dos blocos.
+
+A função minimizada é a soma ponderada normalizada:
+
+$$
+\lambda_R\frac{R}{\overline R}+
+\lambda_M\frac{M}{\overline M}+
+\lambda_F\frac{F}{\overline F}.
+$$
+
+Cada resultado contém `status`, `runtime`, `variables`, `constraints`, `gap`, `objective`, `R`, `M` e `F`. Os quatro últimos valores dependentes de solução só aparecem quando o solver encontra uma solução.
+
+### Formatos de saída
+
+O JSON preserva a instância completa e uma lista de resultados, sendo adequado para leitura por scripts. O TXT apresenta os mesmos dados em seções legíveis. Se um solver não estiver instalado, sua entrada contém `status: UNAVAILABLE` e a mensagem de instalação, sem impedir a execução do outro backend.
+
+### Alteração da instância
+
+Para testar outro cenário, altere `sample_instance()` em `model.py` ou crie uma nova função que retorne `Instance`. Não é necessário modificar os módulos dos solvers: eles consomem a mesma interface e continuam gerando a mesma estrutura de resultados.

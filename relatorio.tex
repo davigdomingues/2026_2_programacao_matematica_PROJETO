@@ -71,7 +71,7 @@ A formulação proposta não pretende reproduzir toda a complexidade de um escal
 \subsection{Objetivo do trabalho}
 O objetivo deste trabalho é desenvolver e avaliar um modelo de programação inteira mista capaz de determinar, simultaneamente, o escalonamento das operações, a classe de pool utilizada, a quantidade de blocos reservada e a região de SRAM destinada a cada pool. A formulação será investigada por meio de um solver comercial, de um solver livre e de um método alternativo, conforme requerido pelo enunciado.
 
-\section{Modelagem Matemática}
+\section{Modelagem Matemática} \label{sec:modelagem}
 O problema é modelado como uma variante do BPP que combina reutilização temporal e dimensionamento endógeno dos itens. O tamanho de cada pool não é conhecido previamente, pois depende do pico de operações simultâneas que utilizam a classe correspondente. Além disso, como as regiões de SRAM podem possuir capacidades distintas, o empacotamento deve respeitar simultaneamente a capacidade física de cada região e a indivisibilidade dos pools.
 
 \subsection{Conjuntos e Índices}
@@ -263,7 +263,13 @@ Embora o cenário seja inspirado em sistemas embarcados e em problemas de aloca�
 \section{Solução via Solvers de Otimização}
 
 \subsection{Implementação Computacional}
-A implementação dos modelos matemáticos foi realizada na linguagem Python (versão 3.x), escolhida pela sua vasta adoção no ambiente científico e facilidade de integração com bibliotecas de otimização de alto desempenho. Para a modelagem algébrica e comunicação direta com os \textit{solvers}, utilizou-se a API nativa \texttt{gurobipy} para o Gurobi e a biblioteca \texttt{PySCIPOpt} para o SCIP. O processamento dos dados das instâncias, bem como a estruturação comparativa dos resultados, foi apoiado por bibliotecas auxiliares de manipulação de dados em Python.
+A implementação dos modelos matemáticos foi realizada na linguagem Python (versão 3.x), escolhida pela sua adoção no ambiente científico e pela integração com bibliotecas de otimização. O pacote \texttt{solucaoExata/codigos} organiza os dados da instância, valida os parâmetros, calcula os parâmetros derivados $a_{kj}$ e $U_{jb}$ e constrói o modelo de programação inteira. O módulo \texttt{main.py} coordena a execução, \texttt{model.py} concentra os dados e expressões comuns, \texttt{gurobi\_solver.py} e \texttt{scip\_solver.py} implementam os respectivos adaptadores, e \texttt{output.py} grava os resultados em JSON e TXT.
+
+A instância é representada pelos vetores de demanda, duração, necessidade de memória, tamanho dos blocos, capacidade das regiões e categoria dos pools. Para cada operação, são criadas variáveis binárias $x_{kj}$ e variáveis inteiras $u_{kjt}$; para os pools, são criadas as variáveis $n_j$, $z_{jb}$ e $n_{jb}$; e, para as regiões, são criadas as variáveis binárias $y_b$. As restrições de compatibilidade, atendimento da demanda, ocupação temporal, instalação, capacidade e segregação são adicionadas diretamente conforme a formulação apresentada na \hyperref[sec:modelagem]{Seção de Modelagem Matemática}.
+
+O código possui dois backends independentes: a API \texttt{gurobipy} para o Gurobi e a biblioteca \texttt{PySCIPOpt} para o SCIP. Ambos recebem a mesma instância, os mesmos pesos $(0{,}6,0{,}3,0{,}1)$, o mesmo limite de tempo e a mesma função objetivo normalizada. Dessa forma, a comparação não altera a formulação matemática entre os solvers. As bibliotecas são importadas somente quando o respectivo backend é executado, permitindo validar a estrutura do programa mesmo em ambientes que não possuam os dois solvers instalados.
+
+Ao final da execução, são coletados o status, o valor da função objetivo, os valores de $R$, $M$ e $F$, o tempo de processamento, o número de variáveis, o número de restrições e o gap de otimalidade. Esses dados são gravados nos arquivos \texttt{solucaoExata/resultados/resultados\_simulacoes.json} e \texttt{solucaoExata/resultados/resultados\_simulacoes.txt}, formando a base das tabelas comparativas das seções seguintes. A função objetivo implementada é uma soma ponderada normalizada; portanto, não se trata de uma otimização lexicográfica estrita.
 
 \subsection{Análise do Gurobi (Solver Comercial)}
 \textit{[A ser desenvolvida após a implementação. Para cada instância, serão apresentados o status da solução, os valores de $R$, $M$ e $F$, o tempo de processamento, o número de variáveis e restrições e o gap de otimalidade informado pelo Gurobi.]}
