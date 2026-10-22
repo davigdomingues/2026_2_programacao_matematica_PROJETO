@@ -79,9 +79,10 @@ class Instance:
         if not self.block_size or not self.region_capacity:
             raise ValueError("A instancia deve possuir pools e regioes.")
         # Caso haja um limite de pools fornecido, ele deve ser um inteiro nao negativo.
-        if self.max_pools is not None:
-            if type(self.max_pools) is not int or self.max_pools < 0:
-                raise ValueError("max_pools deve ser um inteiro não negativo ou None.")
+        if self.max_pools is not None and (
+            type(self.max_pools) is not int or self.max_pools < 0
+        ):
+            raise ValueError("max_pools deve ser um inteiro não negativo ou None.")
         # Cada pool precisa ter uma categoria para a segregacao espacial.
         if len(self.category) != len(self.block_size):
             raise ValueError("category deve ter uma entrada por pool.")
