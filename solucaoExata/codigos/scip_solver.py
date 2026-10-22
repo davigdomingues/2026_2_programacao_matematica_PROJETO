@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import importlib
-import time
 import math
+import time
 from typing import Any
 
 from .model import Instance, model_parameters, objective_expressions
+
 
 def solution_value(model, solution, expression) -> float:
     """Estima o valor numerico de uma expressao linear na solucao fornecida.
@@ -26,6 +27,7 @@ def solution_value(model, solution, expression) -> float:
     if isinstance(expression, (int, float)):
         return float(expression)
     return float(model.getSolVal(solution, expression))
+
 
 def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]:
     """Constroi e resolve a mesma formulacao usando SCIP.
@@ -46,14 +48,13 @@ def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]
         RuntimeError: Se ``PySCIPOpt`` nao estiver instalado.
     """
     # Valida o limite de tempo opcional.
-    if time_limit is not None:
-        if (
-            isinstance(time_limit, bool)
-            or not isinstance(time_limit, (int, float))
-            or not math.isfinite(time_limit)
-            or 0 <= time_limit <= 1e20
-        ):
-            raise ValueError("time_limit deve ser um numero positivo finito ou None.")
+    if time_limit is not None and (
+        isinstance(time_limit, bool)
+        or not isinstance(time_limit, (int, float))
+        or not math.isfinite(time_limit)
+        or 0 <= time_limit <= 1e20
+    ):
+        raise ValueError("time_limit deve ser um numero positivo finito ou None.")
 
     # Import tardio: a aplicacao pode ser inspecionada mesmo sem PySCIPOpt.
     try:
