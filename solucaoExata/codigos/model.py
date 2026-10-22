@@ -58,8 +58,8 @@ class Instance:
         maior que o horizonte. Inconsistencias encontradas geram ``ValueError``.
         """
         # Sem periodos, nenhuma execucao pode ser agendada.
-        if self.horizon <= 0:
-            raise ValueError("O horizonte deve ser positivo.")
+        if type(self.horizon) is not int or self.horizon <= 0:
+            raise ValueError("O horizonte deve ser um inteiro positivo.")
         # Os quatro vetores operacionais precisam descrever os mesmos tipos k.
         if (
             len(
@@ -78,9 +78,26 @@ class Instance:
         # Pelo menos um pool e uma regiao sao necessarios para empacotar a memoria.
         if not self.block_size or not self.region_capacity:
             raise ValueError("A instancia deve possuir pools e regioes.")
+        # Caso haja um limite de pools fornecido, ele deve ser um inteiro nao negativo.
+        if self.max_pools is not None:
+            if type(self.max_pools) is not int or self.max_pools < 0:
+                raise ValueError("max_pools deve ser um inteiro não negativo ou None.")
         # Cada pool precisa ter uma categoria para a segregacao espacial.
         if len(self.category) != len(self.block_size):
             raise ValueError("category deve ter uma entrada por pool.")
+        # Contagens, periodos e bytes devem ser inteiros; bool tambem e rejeitado.
+        for field_name in (
+            "demand",
+            "duration",
+            "memory",
+            "block_size",
+            "region_capacity",
+        ):
+            for index, value in enumerate(getattr(self, field_name)):
+                if type(value) is not int:
+                    raise ValueError(
+                        f"{field_name}[{index}] deve ser um inteiro."
+                    )
         # A demanda pode ser zero, mas nunca negativa.
         if any(value < 0 for value in self.demand):
             raise ValueError("As demandas devem ser nao negativas.")
@@ -107,6 +124,9 @@ class Instance:
             raise ValueError(
                 "Existe uma operacao sem pool compativel em tamanho e categoria."
             )
+        # Os pesos da funcao objetivo devem ser tres numeros nao negativos.
+        if len(self.weights) != 3:
+            raise ValueError("weights deve ser um vetor de tres pesos nao negativos.")
         # A funcao objetivo usa uma combinacao convexa de criterios.
         if abs(sum(self.weights) - 1.0) > 1e-9:
             raise ValueError("Os pesos da funcao objetivo devem somar 1.")
