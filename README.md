@@ -2,6 +2,12 @@
 
 Este trabalho tem como objetivo aprofundar o conhecimento em otimização inteira, aplicando os conceitos teóricos na modelagem e na solução do Problema do Empacotamento (Bin Packing Problem - BPP) e suas variantes em contextos práticos e industriais.
 
+## Solução alternativa
+
+[a ser inserido]
+
+[a ser inserido]
+
 ## Solução exata
 
 O arquivo `solucaoExata/codigos/main.py` implementa a formulação descrita em `relatorio.tex`. A instância considera operações com demanda e duração, classes de memory pools e regiões de SRAM. O modelo decide a classe, o início das operações, a quantidade de blocos, a região de cada pool e as regiões utilizadas.
@@ -40,6 +46,14 @@ O comando `python3 -m main` não é válido na raiz, pois não existe um módulo
 
 É recomendado usar um ambiente virtual para manter as dependências isoladas e evitar bloqueios de instalação global, como os impostos pelo PEP 668 em algumas distribuições Linux. Os comandos a seguir devem ser executados a partir da raiz do projeto.
 
+#### Versões recomendadas
+
+- Python 3.10 ou superior;
+- Gurobi 11.x, com uma instalação de `gurobipy` compatível com a versão do Python;
+- PySCIPOpt 5.x, com uma instalação do SCIP compatível com a versão do Python.
+
+As versões de Gurobi e PySCIPOpt não são fixadas em um arquivo de dependências neste repositório. Portanto, deve-se confirmar a compatibilidade entre as versões instaladas e o interpretador escolhido. O SCIP pode ser utilizado sem licença comercial; o Gurobi requer uma licença válida, conforme descrito abaixo.
+
 Em Linux e macOS:
 
 ```bash
@@ -69,6 +83,46 @@ Se o comando `python3` não estiver disponível no Linux ou macOS, use `python` 
 O Gurobi também requer uma licença válida. Os resultados são gravados por padrão em `solucaoExata/resultados/resultados_simulacoes.json` e `solucaoExata/resultados/resultados_simulacoes.txt`; o caminho do JSON pode ser alterado com `--output`, e o TXT recebe automaticamente o mesmo nome-base. Ambos contêm a instância utilizada e uma entrada por solver, com status, objetivo, `R`, `M`, `F`, tempo, número de variáveis, número de restrições e gap. Se uma API não estiver instalada, o solver correspondente aparece com status `UNAVAILABLE` e a mensagem de erro.
 
 O modelo usa soma ponderada, e não otimização lexicográfica estrita; essa terminologia deve permanecer consistente no relatório.
+
+### Exemplo de saída
+
+Para a instância `solucaoExata/dados/instancia_exemplo.json`, a execução:
+
+```bash
+python3 -m solucaoExata.codigos.main --solver both
+```
+
+gera arquivos em `solucaoExata/resultados/`. Um resumo representativo da saída é:
+
+```text
+GUROBI
+------
+status: OPTIMAL
+variables: 471
+constraints: 667
+objective: 0.7349462365591397
+R: 288.0
+M: 112.0
+F: 68.0
+
+SCIP
+----
+status: optimal
+variables: 471
+constraints: 667
+objective: 0.7349462365591397
+R: 288.0
+M: 112.0
+F: 68.0
+```
+
+Os tempos de execução dependem do computador, das versões dos solvers e da licença utilizada, por isso não são reproduzidos no exemplo. A execução completa também inclui o `gap` e os tempos no JSON e no TXT.
+
+## Documentação acadêmica
+
+- [Enunciado.pdf](Enunciado.pdf): enunciado do projeto;
+- [relatorio.tex](relatorio.tex): fonte LaTeX do relatório técnico da modelagem e da resolução;
+- `relatorioRascunhos/`: versões preliminares e materiais de apoio do relatório.
 
 ### Organização do código
 
