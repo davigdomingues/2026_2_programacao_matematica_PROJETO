@@ -52,7 +52,7 @@ def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]
         isinstance(time_limit, bool)
         or not isinstance(time_limit, (int, float))
         or not math.isfinite(time_limit)
-        or 0 <= time_limit <= 1e20
+        or 0 < time_limit <= 1e20
     ):
         raise ValueError("time_limit deve ser um numero positivo finito ou None.")
 
