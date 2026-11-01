@@ -17,6 +17,7 @@ def load_instance(path: str | Path) -> Instance:
         demand=tuple(data["demand"]),
         duration=tuple(data["duration"]),
         memory=tuple(data["memory"]),
+        operation_category=tuple(data["operation_category"]),
         block_size=tuple(data["block_size"]),
         region_capacity=tuple(data["region_capacity"]),
         category=tuple(data["category"]),

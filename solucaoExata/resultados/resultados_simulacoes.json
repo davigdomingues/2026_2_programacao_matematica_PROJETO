@@ -1,0 +1,94 @@
+{
+  "instance": {
+    "horizon": 8,
+    "demand": [
+      3,
+      2,
+      2,
+      1
+    ],
+    "duration": [
+      2,
+      3,
+      1,
+      2
+    ],
+    "memory": [
+      12,
+      25,
+      7,
+      40
+    ],
+    "operation_category": [
+      "comunicacao",
+      "critica",
+      "comunicacao",
+      "nao_critica"
+    ],
+    "block_size": [
+      8,
+      16,
+      32,
+      64,
+      8,
+      16,
+      32,
+      64,
+      8,
+      16,
+      32,
+      64
+    ],
+    "region_capacity": [
+      128,
+      96,
+      64
+    ],
+    "category": [
+      "comunicacao",
+      "comunicacao",
+      "comunicacao",
+      "comunicacao",
+      "critica",
+      "critica",
+      "critica",
+      "critica",
+      "nao_critica",
+      "nao_critica",
+      "nao_critica",
+      "nao_critica"
+    ],
+    "weights": [
+      0.6,
+      0.3,
+      0.1
+    ],
+    "max_pools": null
+  },
+  "results": [
+    {
+      "solver": "Gurobi",
+      "status": "OPTIMAL",
+      "runtime": 0.0840001106262207,
+      "variables": 471,
+      "constraints": 667,
+      "gap": 0.0,
+      "objective": 0.7349462365591397,
+      "R": 288.0,
+      "M": 112.0,
+      "F": 68.0
+    },
+    {
+      "solver": "SCIP",
+      "status": "optimal",
+      "runtime": 0.22947970000132045,
+      "variables": 471,
+      "constraints": 667,
+      "gap": 0.0,
+      "objective": 0.7349462365591397,
+      "R": 288.0,
+      "M": 112.0,
+      "F": 68.0
+    }
+  ]
+}

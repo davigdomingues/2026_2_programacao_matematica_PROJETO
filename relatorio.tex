@@ -32,22 +32,49 @@
 \setlength{\parindent}{1.25cm}
 \setlength{\parskip}{0.2cm}
 
-\title{\textbf{Projeto de Otimização: O Problema do Empacotamento (Bin Packing)} \\ 
-\large Disciplina: SME 0110 - Programação Matemática}
-
-\author{
-    Davi Gabriel Domingues - Nº USP: \\
-    Arthur Domingues Rios - Nº USP: \\
-    Matheus Vieira Gonçalves - Nº USP: \\
-    Joao Ricardo de Almeida Lustosa - Nº USP: \\
-    Gabriel Phelippe Prado - Nº USP: 
-}
-
-\date{\today}
-
 \begin{document}
 
-\maketitle
+% ==========================================
+% CAPA
+% ==========================================
+\pagenumbering{gobble}
+\begin{titlepage}
+    \centering
+    
+    % Inserção do logo no topo (tamanho ajustado para proporção ideal)
+    \includegraphics[width=0.4\textwidth]{icmcLogo.png}\\[0.8cm]
+    
+    {\large \textbf{UNIVERSIDADE DE SÃO PAULO -- ICMC}}\\[0.2cm]
+    {\large \textbf{DEPARTAMENTO DE MATEMÁTICA APLICADA E ESTATÍSTICA}}\\[2cm]
+    
+    {\huge \textbf{Projeto de Otimização:}}\\[0.2cm]
+    {\huge \textbf{O Problema do Empacotamento}}\\[0.8cm]
+    {\Large SME0110--2026: Programação Matemática}\\[0.2cm]
+    {\large \textit{Relatório Técnico de Modelagem e Resolução}}\\[2cm]
+
+    % Bloco para Autores e Docente (Padrão Acadêmico alinhado)
+    \begin{center}
+        \begin{minipage}{0.75\textwidth}
+            \textbf{Autores:}\\
+            Davi Gabriel Domingues \hfill Nº USP: \textless inserir\textgreater \\
+            Arthur Domingues Rios \hfill Nº USP: \textless inserir\textgreater \\
+            Matheus Vieira Fernandes \hfill Nº USP: \textless inserir\textgreater \\
+            João Ricardo de Almeida Lustosa \hfill Nº USP: \textless inserir\textgreater \\
+            Gabriel Phelippe Prado \hfill Nº USP: \textless inserir\textgreater \\[0.8cm]
+
+            \textbf{Docente:}\\
+            Prof. Dr. Marcos Mansano Furlan
+        \end{minipage}
+    \end{center}
+    
+    \vfill
+    
+    {\large São Carlos -- SP}\\[0.1cm]
+    {\large \today}
+\end{titlepage}
+
+% Retorna a numeração das páginas a partir do sumário
+\pagenumbering{arabic}
 
 \begin{abstract}
 Este trabalho propõe uma variante do Problema do Empacotamento (Bin Packing Problem -- BPP) aplicada à alocação de memória em sistemas embarcados. O modelo considera operações com demandas conhecidas e durações discretas, permitindo a reutilização temporal dos blocos de memória quando não houver sobreposição entre as execuções. Além de selecionar as classes de pools de memória e dimensionar a quantidade de blocos necessária em cada classe, a formulação empacota os pools em regiões de SRAM com capacidades possivelmente distintas. A solução exata será obtida por meio dos solvers Gurobi e SCIP, enquanto um método alternativo será desenvolvido para instâncias de maior porte. A comparação entre as abordagens considerará a qualidade das soluções, o tempo de processamento e o gap de otimalidade.
@@ -79,7 +106,7 @@ O problema é modelado como uma variante do BPP que combina reutilização tempo
     \item $K$: conjunto de tipos de operação, indexado por $k$;
     \item $P = \{0,1,\ldots,H-1\}$: conjunto de períodos do horizonte de execução;
     \item $S_k = \{0,1,\ldots,H-L_k\}$: possíveis instantes de início de uma operação do tipo $k$;
-    \item $J$: conjunto de classes candidatas de memory pools, indexado por $j$;
+    \item $J$: conjunto de \textit{memory pools} candidatos (classes candidatas caracterizadas simultaneamente pelo tamanho de bloco e pela categoria de criticidade), indexado por $j$;
     \item $B$: conjunto de regiões de SRAM, indexado por $b$.
 \end{itemize}
 
@@ -88,22 +115,23 @@ O problema é modelado como uma variante do BPP que combina reutilização tempo
     \item $Q_k$: demanda total do tipo de operação $k$;
     \item $L_k$: duração, em períodos, de cada execução do tipo $k$;
     \item $s_k$: quantidade de memória necessária por uma execução do tipo $k$;
-    \item $c_j$: tamanho, em bytes, de cada bloco da classe de pool $j$;
+    \item $c_j$: tamanho, em bytes, de cada bloco do pool candidato $j$;
     \item $C_b$: capacidade da região de SRAM $b$;
-    \item $a_{kj}$: parâmetro binário igual a 1 se $c_j \geq s_k$ e 0 caso contrário;
-    \item $U_{jb}=\left\lfloor C_b/c_j\right\rfloor$: número máximo de blocos da classe $j$ que cabe na região $b$;
-    \item $P_{\max}$: número máximo opcional de pools instalados;
-    \item $\mathcal{G}$: conjunto de categorias de pools, como comunicação, operações críticas e operações não críticas;
-    \item $g(j)\in\mathcal{G}$: categoria associada ao pool candidato da classe $j$.
+    \item $\mathcal{G}$: conjunto de categorias de criticidade/finalidade, como comunicação, operações críticas e operações não críticas;
+    \item $g_{\text{op}}(k)\in\mathcal{G}$: categoria associada ao tipo de operação $k$;
+    \item $g(j)\in\mathcal{G}$: categoria associada ao pool candidato $j$;
+    \item $a_{kj}$: parâmetro binário igual a 1 se o pool candidato $j$ for compatível em tamanho e categoria com a operação $k$ ($c_j \geq s_k$ e $g_{\text{op}}(k) = g(j)$), e 0 caso contrário;
+    \item $U_{jb}=\left\lfloor C_b/c_j\right\rfloor$: número máximo de blocos do pool candidato $j$ que cabe na região $b$;
+    \item $P_{\max}$: número máximo opcional de pools instalados.
 \end{itemize}
 
 \subsection{Variáveis de decisão}
 \begin{itemize}
-    \item $x_{kj}\in\{0,1\}$: igual a 1 se o tipo $k$ utilizar a classe $j$;
-    \item $u_{kjt}\in\mathbb{Z}_{\geq 0}$: quantidade de operações do tipo $k$, associadas à classe $j$, iniciadas no período $t$;
-    \item $n_j\in\mathbb{Z}_{\geq 0}$: quantidade total de blocos reservados no pool da classe $j$;
-    \item $z_{jb}\in\{0,1\}$: igual a 1 se o pool da classe $j$ for instalado na região $b$;
-    \item $n_{jb}\in\mathbb{Z}_{\geq 0}$: quantidade de blocos da classe $j$ instalada na região $b$;
+    \item $x_{kj}\in\{0,1\}$: igual a 1 se o tipo $k$ utilizar o pool candidato $j$;
+    \item $u_{kjt}\in\mathbb{Z}_{\geq 0}$: quantidade de operações do tipo $k$, associadas ao pool candidato $j$, iniciadas no período $t$;
+    \item $n_j\in\mathbb{Z}_{\geq 0}$: quantidade total de blocos reservados no pool candidato $j$;
+    \item $z_{jb}\in\{0,1\}$: igual a 1 se o pool candidato $j$ for instalado na região $b$;
+    \item $n_{jb}\in\mathbb{Z}_{\geq 0}$: quantidade de blocos do pool candidato $j$ instalada na região $b$;
     \item $y_b\in\{0,1\}$: igual a 1 se a região $b$ for utilizada.
 \end{itemize}
 
@@ -116,7 +144,7 @@ Os domínios das variáveis são, portanto,
 \end{equation}
 
 \subsection{Restrições de associação e demanda}
-Cada tipo de operação deve ser associado a exatamente uma classe de pool compatível. Essa decisão garante que todas as execuções de um mesmo tipo utilizem blocos de tamanho uniforme e permite que a fragmentação interna seja calculada a partir da classe escolhida:
+Cada tipo de operação deve ser associado a exatamente um pool candidato compatível (tanto em tamanho de bloco quanto em categoria). Essa decisão garante que todas as execuções de um mesmo tipo utilizem blocos de tamanho uniforme dentro de sua respectiva categoria e permite que a fragmentação interna seja calculada diretamente a partir do pool escolhido:
 
 \begin{equation}
     \sum_{j\in J}x_{kj}=1 \quad \forall k\in K.
@@ -128,14 +156,14 @@ Cada tipo de operação deve ser associado a exatamente uma classe de pool compa
     \label{eq:compatibilidade}
 \end{equation}
 
-Uma vez definida a classe de cada tipo, sua demanda deve ser distribuída integralmente entre os instantes admissíveis do horizonte. Essa condição é expressa por:
+Uma vez definido o pool candidato de cada tipo, sua demanda deve ser distribuída integralmente entre os instantes admissíveis do horizonte. Essa condição é expressa por:
 
 \begin{equation} \label{eq:demanda}
     \sum_{t\in S_k}u_{kjt}=Q_kx_{kj}
     \quad \forall k\in K,\ j\in J.
 \end{equation}
 
-Consequentemente, se uma classe não for escolhida, nenhuma operação do tipo correspondente poderá ser iniciada nela. Como todas as execuções de um mesmo tipo utilizam a mesma classe, a variável $x_{kj}$ determina simultaneamente a compatibilidade e a classe de memória de todas essas execuções.
+Consequentemente, se um pool candidato não for escolhido, nenhuma operação do tipo correspondente poderá ser iniciada nele. Como todas as execuções de um mesmo tipo utilizam o mesmo pool candidato, a variável $x_{kj}$ determina simultaneamente a compatibilidade e o tamanho de bloco de todas essas execuções.
 
 \subsection{Horizonte e ocupação temporal}
 O horizonte de execução é discretizado em $H$ períodos. Quando uma operação do tipo $k$ é iniciada no instante $t$, ela ocupa memória durante o intervalo semiaberto $[t,t+L_k)$. A definição de $S_k$ restringe os instantes de início de modo que toda execução seja concluída antes do encerramento do horizonte.
@@ -149,7 +177,7 @@ Na restrição a seguir, $t$ e $p$ têm papéis diferentes. O índice $t$ repres
 \end{equation}
 
 \subsection{Instalação dos pools nas regiões de SRAM}
-Cada pool deve permanecer integralmente em uma única região de SRAM, sem divisão entre regiões distintas. Essa hipótese é representada pela restrição:
+Cada pool candidato $j\in J$ representa um item indivisível no empacotamento e deve permanecer integralmente em uma única região física de SRAM, sem que seus $n_j$ blocos sejam fatiados entre regiões distintas. Essa hipótese é representada pelo conjunto de restrições:
 
 \begin{equation}
     \sum_{b\in B}z_{jb}\leq 1 \quad \forall j\in J,
@@ -167,7 +195,9 @@ Cada pool deve permanecer integralmente em uma única região de SRAM, sem divis
     \label{eq:blocos-regiao}
 \end{equation}
 
-Para impedir que uma classe seja utilizada sem que o respectivo pool tenha sido instalado em alguma região, impõe-se:
+Ressalta-se que a restrição \eqref{eq:unica-regiao} impede a divisão de um mesmo pool candidato $j$ entre duas ou mais regiões, garantindo que a totalidade dos blocos $n_j$ dimensionados pelo pico temporal em \eqref{eq:pico} seja alocada contiguamente na única região $b$ onde $z_{jb}=1$, mas não restringe o uso de blocos de mesmo tamanho em regiões diferentes. Como o conjunto $J$ contém múltiplos pools candidatos que podem compartilhar o mesmo tamanho em bytes, $c_j = c_{j'}$ para $j \neq j'$, o modelo permite instalar pools de mesmo tamanho de bloco em diferentes regiões de SRAM sempre que necessário para respeitar a capacidade física das regiões ou a segregação de categorias.
+
+Para impedir que um pool candidato seja utilizado sem ter sido instalado em alguma região, impõe-se:
 
 \begin{equation}
     x_{kj}\leq\sum_{b\in B}z_{jb}
@@ -186,20 +216,20 @@ A capacidade física de cada região é respeitada pela seguinte restrição:
 \subsection{Segregação de pools por categoria}
 Em determinadas aplicações embarcadas, a simples limitação de capacidade não é suficiente para definir uma organização segura da memória. Pools associados a operações críticas, comunicação e monitoramento, por exemplo, podem exigir separação espacial para reduzir a possibilidade de interferência entre áreas com diferentes níveis de criticidade. Essa separação contribui ainda para a inspeção da organização da SRAM e para a definição de políticas de acesso mais claras.
 
-Para representar essa característica, cada pool candidato recebe uma categoria $g(j)$, tal que a classificação pode ser fornecida diretamente nos dados da instância ou definida por intervalos de índices. Por exemplo, considerando $J=\{1,\ldots,\vert{}J\vert{}\}$, pode-se adotar a seguinte divisão:
+Como operações de uma mesma categoria podem demandar tamanhos de memória distintos, o conjunto de pools candidatos $J$ é estruturado de forma unidimensional, linearizando a matriz de tamanhos de bloco por categorias de criticidade, podendo incluir múltiplas instâncias candidatas por par tamanho-categoria. Assim, cada índice $j\in J$ possui simultaneamente um tamanho de bloco $c_j$ e uma categoria $g(j)\in\mathcal{G}$, garantindo que todas as categorias disponham de todos os tamanhos de bloco candidatos sem a necessidade de adicionar um índice extra às variáveis de decisão. Por exemplo, considerando 4 tamanhos de bloco candidatos para cada uma das 3 categorias ($|J|=12$), pode-se adotar a seguinte organização por faixas de índices:
 
 \begin{equation}
     g(j)=
     \begin{cases}
-        \text{comunicação}, & j\leq 5,\\
-        \text{operação crítica}, & 5<j\leq 9,\\
-        \text{operação não crítica}, & 9<j\leq |J|.
+        \text{comunicação}, & 1\leq j\leq 4,\\
+        \text{operação crítica}, & 5\leq j\leq 8,\\
+        \text{operação não crítica}, & 9\leq j\leq 12,
     \end{cases}
     \label{eq:categorias-pools}
 \end{equation}
+em que cada subfaixa percorre todos os tamanhos de bloco disponíveis (por exemplo, $16, 32, 64$ e $128\text{ bytes}$).
 
-
-Na persepctiva do arquivo de dados JSON, a mesma classificação poderia ser representada por um vetor de categorias, como:
+Na perspectiva do arquivo de dados JSON, essa linearização é representada diretamente pelos vetores paralelos de tamanho $c_j$ e de categoria $g(j)$ para os candidatos em $J$, como ilustrado de forma simplificada por:
 \begin{equation}
     (g(0),g(1),g(2),g(3))=
     (\text{comunicação},\text{comunicação},
@@ -207,7 +237,7 @@ Na persepctiva do arquivo de dados JSON, a mesma classificação poderia ser rep
     \label{eq:categorias-pools-json}
 \end{equation}
 
-Para outro cenário, basta alterar esse vetor no arquivo da instância, sem modificar o modelo ou os solvers. O aspecto essencial é que a categoria seja um atributo previamente conhecido de cada pool candidato, e não uma decisão criada pelo solver. Para impedir que pools de categorias diferentes sejam instalados na mesma região de SRAM, impõe-se:
+Para outro cenário (ou para disponibilizar múltiplos pools candidatos de mesmo tamanho e categoria a fim de distribuir demandas elevadas entre mais regiões de SRAM), basta expandir esses vetores no arquivo da instância, sem modificar o modelo matemático ou os solvers. O aspecto essencial é que tanto o tamanho $c_j$ quanto a categoria $g(j)$ sejam atributos previamente conhecidos de cada pool candidato $j$, e não decisões criadas pelo solver. Para impedir que pools de categorias diferentes sejam instalados na mesma região de SRAM, impõe-se:
 
 \begin{equation}
     z_{jb}+z_{j'b}\leq 1
@@ -215,7 +245,7 @@ Para outro cenário, basta alterar esse vetor no arquivo da instância, sem modi
     \label{eq:segregacao-categorias}
 \end{equation}
 
-Como $z_{jb}$ indica a instalação do pool $j$ na região $b$, a restrição \eqref{eq:segregacao-categorias} permite a coexistência de pools pertencentes à mesma categoria, mas impede que duas categorias distintas ocupem uma mesma região. 
+Como $z_{jb}$ indica a instalação do pool $j$ na região $b$, a restrição \eqref{eq:segregacao-categorias} permite a coexistência de pools pertencentes à mesma categoria, como um pool de $32\text{ B}$ e outro de $128\text{ B}$, ambos de operações críticas, mas impede que duas categorias distintas ocupem uma mesma região. 
 
 Essa condição reflete a exigência de segregação espacial presente em Sistemas de Criticidade Mista (Mixed-Criticality Systems - MCS), onde tarefas de alta criticidade, como o controle de atuadores em tempo real, devem ser isoladas de tarefas de baixa criticidade, a exemplo de logs e transmissão de rede, para evitar a propagação de falhas e garantir a segurança e certificação do sistema \cite{burns2017}. Embora o modelo matemático não substitua mecanismos de controle em nível de hardware, como as Unidades de Proteção de Memória (Memory Protection Units - MPUs) amplamente utilizadas na indústria, a separação estrutural no empacotamento dos \textit{pools} garante desde o nível de compilação/alocação que diferentes categorias ocupem regiões físicas estanques da SRAM. Essa abordagem arquitetural complementa a necessidade de isolamento de recursos em sistemas embarcados \cite{buttazzo2011} e o fluxo eficiente de dados em ambientes heterogêneos \cite{scherer2024}.
 
@@ -265,7 +295,7 @@ Como $R$, $M$ e $F$ são grandezas com unidades e escalas diferentes, seus valor
 Os pesos devem ser definidos antes dos experimentos e mantidos iguais para os dois solvers e para o método alternativo. Como exemplo, pode-se utilizar $(\lambda_R,\lambda_M,\lambda_F)=(0{,}6,0{,}3,0{,}1)$, caso em que a redução da capacidade reservada recebe a maior prioridade, seguida pela redução da memória ocupada e, por fim, da fragmentação. Diferentemente da formulação lexicográfica pura, a soma ponderada permite que uma melhora em um critério de menor prioridade compense parcialmente uma piora em um critério de maior prioridade.
 
 \subsection{Hipóteses e limitações do modelo}
-O modelo assume que as demandas $Q_k$, as durações $L_k$ e as necessidades de memória $s_k$ são conhecidas. As operações são indivisíveis, não podem ser interrompidas e não possuem relações de precedência. A remoção das precedências é uma simplificação deliberada, adotada para concentrar a análise na reutilização temporal e no empacotamento dos pools. Caso a aplicação utilize segregação por categorias, a função $g(j)$ também deverá ser fornecida como parte da instância. Além disso, se algum $L_k$ for maior que $H$, a instância será inviável para o horizonte considerado; da mesma forma, uma operação sem classe compatível não poderá ser atendida.
+O modelo assume que as demandas $Q_k$, as durações $L_k$, as necessidades de memória $s_k$ e as categorias $g_{\text{op}}(k)$ são conhecidas. As operações são indivisíveis, não podem ser interrompidas e não possuem relações de precedência. A remoção das precedências é uma simplificação deliberada, adotada para concentrar a análise na reutilização temporal e no empacotamento dos pools. Caso a aplicação utilize segregação por categorias, as categorias $g_{\text{op}}(k)$ e $g(j)$ também deverão ser fornecidas como parte da instância. Além disso, se algum $L_k$ for maior que $H$, a instância será inviável para o horizonte considerado; da mesma forma, uma operação sem pool candidato compatível em tamanho e categoria não poderá ser atendida.
 
 Embora o cenário seja inspirado em sistemas embarcados e em problemas de alocação de memória, a formulação permanece uma variante de Bin Packing: os pools são os itens, as regiões de SRAM são as caixas e as restrições de capacidade correspondem ao empacotamento.
 
@@ -274,7 +304,7 @@ Embora o cenário seja inspirado em sistemas embarcados e em problemas de aloca�
 \subsection{Implementação Computacional}
 A implementação dos modelos matemáticos foi realizada na linguagem Python (versão 3.x), escolhida pela sua adoção no ambiente científico e pela integração com bibliotecas de otimização. Os arquivos JSON em \texttt{solucaoExata/dados} armazenam os cenários de entrada; o módulo \texttt{data\_loader.py} os converte em objetos \texttt{Instance}; \texttt{main.py} coordena a execução; \texttt{model.py} valida os parâmetros, calcula os parâmetros derivados $a_{kj}$ e $U_{jb}$ e concentra as expressões comuns; \texttt{gurobi\_solver.py} e \texttt{scip\_solver.py} implementam os respectivos adaptadores; e \texttt{output.py} grava os resultados em JSON e TXT.
 
-A instância é representada em um arquivo JSON pelos vetores de demanda, duração, necessidade de memória, tamanho dos blocos, capacidade das regiões e categoria dos pools. Para cada operação, são criadas variáveis binárias $x_{kj}$ e variáveis inteiras $u_{kjt}$; para os pools, são criadas as variáveis $n_j$, $z_{jb}$ e $n_{jb}$; e, para as regiões, são criadas as variáveis binárias $y_b$. As restrições de compatibilidade, atendimento da demanda, ocupação temporal, instalação, capacidade e segregação são adicionadas diretamente conforme a formulação apresentada na \hyperref[sec:modelagem]{Seção de Modelagem Matemática}.
+A instância é representada em um arquivo JSON pelos vetores de demanda, duração, necessidade de memória e categoria das operações, bem como tamanho dos blocos, categoria dos pools candidatos e capacidade das regiões. Para cada operação, são criadas variáveis binárias $x_{kj}$ e variáveis inteiras $u_{kjt}$; para os pools, são criadas as variáveis $n_j$, $z_{jb}$ e $n_{jb}$; e, para as regiões, são criadas as variáveis binárias $y_b$. As restrições de compatibilidade, atendimento da demanda, ocupação temporal, instalação, capacidade e segregação são adicionadas diretamente conforme a formulação apresentada na \hyperref[sec:modelagem]{Seção \ref{sec:modelagem}}.
 
 O código possui dois backends independentes: a API \texttt{gurobipy} para o Gurobi e a biblioteca \texttt{PySCIPOpt} para o SCIP. Ambos recebem a mesma instância, os mesmos pesos $(0{,}6,0{,}3,0{,}1)$, o mesmo limite de tempo e a mesma função objetivo normalizada. Dessa forma, a comparação não altera a formulação matemática entre os solvers. As bibliotecas são importadas somente quando o respectivo backend é executado, permitindo validar a estrutura do programa mesmo em ambientes que não possuam os dois solvers instalados.
 
