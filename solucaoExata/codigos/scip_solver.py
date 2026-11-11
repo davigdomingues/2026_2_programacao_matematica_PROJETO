@@ -3,30 +3,16 @@
 from __future__ import annotations
 
 import importlib
-import math
 import time
 from typing import Any
 
-from .model import Instance, model_parameters, objective_expressions
-
-
-def solution_value(model, solution, expression) -> float:
-    """Estima o valor numerico de uma expressao linear na solucao fornecida.
-
-    Esta funcao encapsula a chamada a ``model.getSolVal`` para lidar com o caso
-    em que a expressao e um numero constante, que nao possui o metodo ``getSolVal``.
-
-    Args:
-        model: Instancia do modelo SCIP.
-        solution: Solucao a ser avaliada.
-        expression: Expressao linear a ser avaliada.
-
-    Returns:
-        Valor numerico da expressao na solucao fornecida, ou o proprio numero caso a expressao seja constante.
-    """
-    if isinstance(expression, (int, float)):
-        return float(expression)
-    return float(model.getSolVal(solution, expression))
+from .model import (
+    Instance,
+    model_parameters,
+    objective_expressions,
+    scip_value,
+    validate_time_limit,
+)
 
 
 def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]:
@@ -47,14 +33,8 @@ def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]
     Raises:
         RuntimeError: Se ``PySCIPOpt`` nao estiver instalado.
     """
-    # Valida o limite de tempo opcional.
-    if time_limit is not None and (
-        isinstance(time_limit, bool)
-        or not isinstance(time_limit, (int, float))
-        or not math.isfinite(time_limit)
-        or 0 < time_limit <= 1e20
-    ):
-        raise ValueError("time_limit deve ser um numero positivo finito ou None.")
+    # Valida o limite de tempo opcional antes de inicializar o solver.
+    validate_time_limit(time_limit)
 
     # Import tardio: a aplicacao pode ser inspecionada mesmo sem PySCIPOpt.
     try:
@@ -222,9 +202,9 @@ def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]
         result.update(
             {
                 "objective": model.getSolObjVal(solution),
-                "R": solution_value(model, solution, R),
-                "M": solution_value(model, solution, M),
-                "F": solution_value(model, solution, F),
+                "R": scip_value(model, solution, R),
+                "M": scip_value(model, solution, M),
+                "F": scip_value(model, solution, F),
                 "gap": model.getGap(),
             }
         )
