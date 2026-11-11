@@ -170,7 +170,19 @@ def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]
     # Define e minimiza a soma ponderada normalizada de R, M e F.
     R, M, F, objective = objective_expressions(instance, variables, parameters)
     model.setObjective(objective, GRB.MINIMIZE)
-    model.optimize()
+    model.update()
+    try:
+        model.optimize()
+    except gp.GurobiError as error:
+        return {
+            "solver": "Gurobi",
+            "status": "LICENSE_LIMIT",
+            "runtime": 0.0,
+            "variables": model.NumVars,
+            "constraints": model.NumConstrs,
+            "gap": None,
+            "error": str(error),
+        }
     # Metadados disponiveis mesmo quando nao existe solucao inteira.
     result = {
         "solver": "Gurobi",
