@@ -33,10 +33,11 @@ except ImportError:
 
 # Alias usado para tratar Gurobi e SCIP com a mesma interface.
 Solver = Callable[[Instance, Any], dict[str, Any]]
+# Diretorios padrao de entrada e saida da solucao exata.
+DATA_DIR = Path(__file__).resolve().parents[1] / "dados"
+RESULTS_DIR = Path(__file__).resolve().parents[1] / "resultados"
 # Saida padrao fica fora de codigos, junto dos demais resultados do projeto.
-DEFAULT_OUTPUT = (
-    Path(__file__).resolve().parents[1] / "resultados" / "resultados_simulacoes.json"
-)
+DEFAULT_OUTPUT = RESULTS_DIR / "resultados_simulacoes.json"
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -48,9 +49,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--time-limit", type=float, default=None)
     parser.add_argument(
         "--instance",
-        default=str(
-            Path(__file__).resolve().parents[1] / "dados" / "instancia_exemplo.json"
-        ),
+        default=str(DATA_DIR / "instancia_exemplo.json"),
         help="Arquivo JSON com os dados da instancia.",
     )
     # O TXT e derivado automaticamente trocando a extensao deste caminho.
@@ -58,6 +57,11 @@ def parse_arguments() -> argparse.Namespace:
         "--output",
         default=str(DEFAULT_OUTPUT),
         help="Arquivo JSON que recebera os resultados.",
+    )
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="Executa todas as instancias JSON presentes em solucaoExata/dados.",
     )
     return parser.parse_args()
 
@@ -100,23 +104,52 @@ def run_solvers(
     return results
 
 
+def execute_instance(
+    instance_path: str | Path,
+    output_path: str | Path,
+    solver_name: str,
+    time_limit: float | None,
+) -> None:
+    """Executa os solvers selecionados para uma instancia e persiste JSON e TXT."""
+    # Os dados da instancia ficam fora do codigo e sao validados pelo carregador.
+    instance = load_instance(instance_path)
+    # Executa os backends selecionados e coleta suas metricas.
+    results = run_solvers(
+        instance,
+        selected_solvers(solver_name),
+        time_limit,
+    )
+    # Persiste a mesma lista em formato estruturado e em formato legivel.
+    json_output = str(output_path)
+    text_output = json_output.rsplit(".", 1)[0] + ".txt"
+    save_results(json_output, instance, results)
+    save_text_results(text_output, instance, results)
+    print(f"Resultados salvos em: {json_output} e {text_output}")
+
+
 def main() -> None:
     """Coordena uma execucao completa e grava os dois formatos de resultado."""
     # Le a configuracao escolhida pelo usuario.
     args = parse_arguments()
-    # Os dados da instancia ficam fora do codigo e sao validados pelo carregador.
-    instance = load_instance(args.instance)
-    # Executa os backends selecionados e coleta suas metricas.
-    results = run_solvers(
-        instance,
-        selected_solvers(args.solver),
-        args.time_limit,
-    )
-    # Persiste a mesma lista em formato estruturado e em formato legivel.
-    save_results(args.output, instance, results)
-    text_output = args.output.rsplit(".", 1)[0] + ".txt"
-    save_text_results(text_output, instance, results)
-    print(f"Resultados salvos em: {args.output} e {text_output}")
+    if args.all:
+        for instance_file in sorted(DATA_DIR.glob("*.json")):
+            target_output = RESULTS_DIR / f"resultado_{instance_file.stem}.json"
+            execute_instance(
+                instance_file,
+                target_output,
+                args.solver,
+                args.time_limit,
+            )
+            if instance_file.name == "instancia_exemplo.json":
+                execute_instance(
+                    instance_file,
+                    DEFAULT_OUTPUT,
+                    args.solver,
+                    args.time_limit,
+                )
+        return
+
+    execute_instance(args.instance, args.output, args.solver, args.time_limit)
 
 
 if __name__ == "__main__":
