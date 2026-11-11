@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any
 
@@ -233,7 +234,26 @@ def objective_expressions(
     return R, M, F, objective
 
 
+def validate_time_limit(time_limit: float | None) -> None:
+    """Valida o limite opcional de tempo de execucao em segundos."""
+    if time_limit is not None and (
+        isinstance(time_limit, bool)
+        or not isinstance(time_limit, (int, float))
+        or not math.isfinite(time_limit)
+        or time_limit <= 0
+        or time_limit > 1e20
+    ):
+        raise ValueError("time_limit deve ser um numero positivo finito ou None.")
+
+
 def gurobi_value(expression: Any) -> float:
     """Converte uma expressao avaliada pelo Gurobi para ``float``."""
     value_method = getattr(expression, "getValue", None)
     return float(value_method()) if value_method is not None else float(expression)
+
+
+def scip_value(model: Any, solution: Any, expression: Any) -> float:
+    """Converte uma expressao avaliada pelo SCIP na solucao fornecida para ``float``."""
+    if isinstance(expression, (int, float)):
+        return float(expression)
+    return float(model.getSolVal(solution, expression))
