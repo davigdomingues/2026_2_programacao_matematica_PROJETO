@@ -16,7 +16,7 @@ max_pools: None
 GUROBI
 ------
 status: OPTIMAL
-runtime: 0.007193803787231445
+runtime: 0.006506919860839844
 variables: 471
 constraints: 667
 gap: 0.0
@@ -28,7 +28,7 @@ F: 68.0
 SCIP
 ----
 status: optimal
-runtime: 0.04394008300732821
+runtime: 0.05257758300000148
 variables: 471
 constraints: 667
 gap: 0.0
@@ -41,8 +41,8 @@ CONCLUSOES
 ==========
 Solucao otima encontrada por: Gurobi, SCIP.
 Valor da funcao objetivo: 0.734946; os solvers obtiveram resultados equivalentes.
-Menor tempo de execucao: 0.007194 s (Gurobi).
-Razao de desempenho (speedup): Gurobi foi 6.11x mais rapido que SCIP.
+Menor tempo de execucao: 0.006507 s (Gurobi).
+Razao de desempenho (speedup): Gurobi foi 8.08x mais rapido que SCIP.
 Os solvers tambem coincidiram nos valores de R, M e F.
 Porte do modelo MILP: 471 variaveis e 667 restricoes (pequeno porte).
 Analise de capacidade (R e M): reservou R=288.0 B de 288 B disponiveis (100.0% da SRAM total) e ocupou M=112.0 B em pools (38.9% da capacidade ativada).
