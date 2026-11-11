@@ -8,6 +8,7 @@ backends, carrega a instancia JSON informada e grava JSON e TXT.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -18,7 +19,11 @@ try:
     from .data_loader import load_instance
     from .gurobi_solver import solve as solve_gurobi
     from .model import Instance
-    from .output import save_results, save_text_results
+    from .output import (
+        save_invalid_instance_results,
+        save_results,
+        save_text_results,
+    )
     from .scip_solver import solve as solve_scip
 
 except ImportError:
@@ -28,7 +33,11 @@ except ImportError:
     from solucaoExata.codigos.data_loader import load_instance
     from solucaoExata.codigos.gurobi_solver import solve as solve_gurobi
     from solucaoExata.codigos.model import Instance
-    from solucaoExata.codigos.output import save_results, save_text_results
+    from solucaoExata.codigos.output import (
+        save_invalid_instance_results,
+        save_results,
+        save_text_results,
+    )
     from solucaoExata.codigos.scip_solver import solve as solve_scip
 
 # Alias usado para tratar Gurobi e SCIP com a mesma interface.
@@ -111,17 +120,31 @@ def execute_instance(
     time_limit: float | None,
 ) -> None:
     """Executa os solvers selecionados para uma instancia e persiste JSON e TXT."""
-    # Os dados da instancia ficam fora do codigo e sao validados pelo carregador.
-    instance = load_instance(instance_path)
+    solvers = selected_solvers(solver_name)
+    json_output = str(output_path)
+    text_output = json_output.rsplit(".", 1)[0] + ".txt"
+    try:
+        # Os dados da instancia ficam fora do codigo e sao validados pelo carregador.
+        instance = load_instance(instance_path)
+    except ValueError as error:
+        raw_data = json.loads(Path(instance_path).read_text(encoding="utf-8"))
+        save_invalid_instance_results(
+            json_output,
+            text_output,
+            raw_data,
+            str(error),
+            list(solvers.keys()),
+        )
+        print(f"Resultados (validacao previa) salvos em: {json_output} e {text_output}")
+        return
+
     # Executa os backends selecionados e coleta suas metricas.
     results = run_solvers(
         instance,
-        selected_solvers(solver_name),
+        solvers,
         time_limit,
     )
     # Persiste a mesma lista em formato estruturado e em formato legivel.
-    json_output = str(output_path)
-    text_output = json_output.rsplit(".", 1)[0] + ".txt"
     save_results(json_output, instance, results)
     save_text_results(text_output, instance, results)
     print(f"Resultados salvos em: {json_output} e {text_output}")
