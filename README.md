@@ -18,7 +18,7 @@ A função objetivo minimiza a soma ponderada normalizada de capacidade reservad
 
 As dependências são importadas somente quando o respectivo solver é solicitado:
 
-Os comandos abaixo devem ser executados a partir da raiz do projeto:
+Os comandos abaixo devem ser executados a partir da raiz do projeto (servem para dar diferentes dimensões de instâncias para teste da aplicacao):
 
 ```bash
 python3 -m solucaoExata.codigos.main --solver both
@@ -27,6 +27,7 @@ python3 -m solucaoExata.codigos.main --solver scip --time-limit 60
 python3 -m solucaoExata.codigos.main --solver both --output solucaoExata/resultados/minha_execucao.json
 python3 -m solucaoExata.codigos.main --solver both --instance solucaoExata/dados/instancia_exemplo.json
 python3 -m solucaoExata.codigos.main --solver both --all --time-limit 8
+python3 -m solucaoExata.codigos.main --solver both --instance solucaoExata/dados/grande_porte_subotimo_tempo.json --time-limit 5
 ```
 
 Alternativamente, estando dentro de `solucaoExata`, use:
