@@ -5,7 +5,13 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
-from .model import Instance, gurobi_value, model_parameters, objective_expressions
+from .model import (
+    Instance,
+    gurobi_value,
+    model_parameters,
+    objective_expressions,
+    validate_time_limit,
+)
 
 
 def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]:
@@ -29,6 +35,9 @@ def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]
     Raises:
         RuntimeError: Se ``gurobipy`` nao estiver instalado.
     """
+    # Valida o limite de tempo opcional antes de inicializar o solver.
+    validate_time_limit(time_limit)
+
     # O import tardio permite usar validacao e documentacao sem instalar os dois solvers.
     try:
         gp = importlib.import_module("gurobipy")
