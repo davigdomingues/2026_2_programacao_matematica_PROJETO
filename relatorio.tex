@@ -1,76 +1,240 @@
 \documentclass[12pt,a4paper]{article}
+
+% ----------------------------------------------------------
+% Codificação, idioma e tipografia
+% ----------------------------------------------------------
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[brazilian]{babel}
-\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% ----------------------------------------------------------
+% Matemática, tabelas e elementos gráficos
+% ----------------------------------------------------------
+\usepackage{amsmath,amsfonts,amssymb}
 \usepackage{graphicx}
-\usepackage{geometry}
-\usepackage{hyperref}
+\usepackage[table]{xcolor}
 \usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{caption}
 \usepackage{float}
 \usepackage{cite}
-\usepackage{indentfirst} % Recuo na primeira linha do parágrafo
+\usepackage{indentfirst}
 
-% Configuração das margens
+% ----------------------------------------------------------
+% Organização e diagramação
+% ----------------------------------------------------------
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{abstract}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+
+% Paleta discreta, inspirada na identidade institucional.
+\definecolor{uspblue}{HTML}{006B87}
+\definecolor{uspnavy}{HTML}{003B5C}
+\definecolor{uspgray}{HTML}{F2F5F7}
+\definecolor{tablealt}{HTML}{F3F7F9}
+\definecolor{rulegray}{HTML}{CAD5DC}
+\definecolor{bodyink}{HTML}{252F35}
+
+% Margens preservadas do arquivo original (padrão 3 cm / 2 cm).
 \geometry{
+    a4paper,
     top=3cm,
     bottom=2cm,
     left=3cm,
-    right=2cm
+    right=2cm,
+    headheight=25pt,
+    headsep=0.55cm,
+    footskip=1cm
 }
 
-% Configuração de links
+% Links discretos e metadados do PDF.
 \hypersetup{
     colorlinks=true,
-    linkcolor=black,
-    filecolor=black,      
-    urlcolor=black,
-    citecolor=black,
+    linkcolor=uspnavy,
+    filecolor=uspnavy,
+    urlcolor=uspblue,
+    citecolor=uspnavy,
+    pdftitle={Projeto de Otimização: O Problema do Empacotamento},
+    pdfsubject={SME0110--2026: Programação Matemática},
+    pdfauthor={Davi Gabriel Domingues; Arthur Domingues Rios; Matheus Vieira Fernandes; João Ricardo de Almeida Lustosa; Gabriel Phelippe Prado}
 }
 
-% Configurações de espaçamento de parágrafo
+% Ritmo de leitura e acabamento tipográfico.
+\setstretch{1.12}
 \setlength{\parindent}{1.25cm}
-\setlength{\parskip}{0.2cm}
+\setlength{\parskip}{0.32em}
+\setlength{\emergencystretch}{2em}
+\setlength{\jot}{6pt}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+
+% Hierarquia dos títulos.
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{uspblue}}
+  {\thesection}{0.8em}{}
+  [\vspace{0.35ex}{\color{uspblue}\titlerule[0.7pt]}]
+\titlespacing*{\section}{0pt}{2.1ex plus 0.8ex minus 0.2ex}{1.1ex}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{uspnavy}}
+  {\thesubsection}{0.8em}{}
+\titlespacing*{\subsection}{0pt}{1.65ex plus 0.5ex minus 0.2ex}{0.55ex}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{uspnavy}}
+  {\thesubsubsection}{0.7em}{}
+\titlespacing*{\subsubsection}{0pt}{1.2ex plus 0.3ex minus 0.2ex}{0.35ex}
+
+% Sumário: destaque para as seções e recuo consistente das subseções.
+\renewcommand{\cfttoctitlefont}{\hfill\Huge\bfseries\color{uspnavy}}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftsecfont}{\bfseries\color{uspblue}}
+\renewcommand{\cftsecpagefont}{\bfseries\color{uspblue}}
+\renewcommand{\cftsubsecfont}{\normalfont\color{bodyink}}
+\renewcommand{\cftsubsecpagefont}{\normalfont\color{bodyink}}
+\setlength{\cftbeforesecskip}{0.65em}
+\setlength{\cftsecnumwidth}{2.25em}
+\setlength{\cftsubsecindent}{2.25em}
+\setlength{\cftsubsecnumwidth}{2.9em}
+\renewcommand{\cftdotsep}{1.6}
+
+% Cabeçalho e rodapé uniformes, sem interferir na área útil do texto.
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\slshape\nouppercase{\leftmark}}
+\fancyhead[R]{\small\color{uspblue}\textsc{SME0110 -- 2026}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.45pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\quad #1}{}}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyhead[L]{\small\slshape\nouppercase{\leftmark}}
+  \fancyhead[R]{\small\color{uspblue}\textsc{SME0110 -- 2026}}
+  \fancyfoot[C]{\small\thepage}
+  \renewcommand{\headrulewidth}{0.45pt}
+  \renewcommand{\footrulewidth}{0pt}
+  \renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+}
+
+% Listas compactas, com alinhamento e espaçamento previsíveis.
+\setlist[itemize]{
+    leftmargin=1.25cm,
+    itemsep=0.25em,
+    topsep=0.45em,
+    parsep=0pt,
+    label=\textcolor{uspblue}{\small\textbullet}
+}
+\setlist[enumerate]{
+    leftmargin=1.0cm,
+    itemsep=0.55em,
+    topsep=0.5em,
+    parsep=0.15em
+}
+
+% Legendas das tabelas.
+\captionsetup[table]{
+    position=top,
+    font=small,
+    labelfont={bf,color=uspblue},
+    textfont=normalfont,
+    justification=centering,
+    skip=7pt
+}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% Bloco discreto para indicar trechos que ainda estão em desenvolvimento.
+\newtcolorbox{pendingbox}{
+    enhanced,
+    breakable,
+    colback=uspgray,
+    colframe=uspgray,
+    boxrule=0pt,
+    borderline west={2pt}{0pt}{uspblue},
+    left=0.9em,
+    right=0.8em,
+    top=0.55em,
+    bottom=0.55em,
+    before skip=0.45em,
+    after skip=0.75em
+}
+
+% Resumo com largura um pouco menor que a área de texto.
+\renewcommand{\abstractnamefont}{\normalfont\Large\bfseries\color{uspnavy}}
+\renewcommand{\abstracttextfont}{\normalfont\small}
+\setlength{\absleftindent}{0.8cm}
+\setlength{\absrightindent}{0.8cm}
 
 \begin{document}
 
-% ==========================================
+
+% ----------------------------------------------------------
 % CAPA
-% ==========================================
+% ----------------------------------------------------------
 \pagenumbering{gobble}
 \begin{titlepage}
+    \thispagestyle{empty}
     \centering
-    
-    % Inserção do logo no topo (tamanho ajustado para proporção ideal)
-    \includegraphics[width=0.4\textwidth]{icmcLogo.png}\\[0.8cm]
-    
-    {\large \textbf{UNIVERSIDADE DE SÃO PAULO -- ICMC}}\\[0.2cm]
-    {\large \textbf{DEPARTAMENTO DE MATEMÁTICA APLICADA E ESTATÍSTICA}}\\[2cm]
-    
-    {\huge \textbf{Projeto de Otimização:}}\\[0.2cm]
-    {\huge \textbf{O Problema do Empacotamento}}\\[0.8cm]
-    {\Large SME0110--2026: Programação Matemática}\\[0.2cm]
-    {\large \textit{Relatório Técnico de Modelagem e Resolução}}\\[2cm]
+    \vspace*{0.35cm}
 
-    % Bloco para Autores e Docente (Padrão Acadêmico alinhado)
-    \begin{center}
-        \begin{minipage}{0.75\textwidth}
-            \textbf{Autores:}\\
-            Davi Gabriel Domingues \hfill Nº USP: \textless inserir\textgreater \\
-            Arthur Domingues Rios \hfill Nº USP: \textless inserir\textgreater \\
-            Matheus Vieira Fernandes \hfill Nº USP: \textless inserir\textgreater \\
-            João Ricardo de Almeida Lustosa \hfill Nº USP: \textless inserir\textgreater \\
-            Gabriel Phelippe Prado \hfill Nº USP: \textless inserir\textgreater \\[0.8cm]
+    % O arquivo de logotipo acompanha o .tex; o fallback evita erro de compilação.
+    \IfFileExists{icmcLogo.png}{%
+        \includegraphics[width=0.32\textwidth]{icmcLogo.png}%
+    }{%
+        {\Large\bfseries\color{uspnavy} ICMC -- USP}\par
+    }
 
-            \textbf{Docente:}\\
-            Prof. Dr. Marcos Mansano Furlan
-        \end{minipage}
-    \end{center}
-    
+    \vspace{0.55cm}
+    {\large\bfseries\color{uspnavy} UNIVERSIDADE DE SÃO PAULO -- ICMC\par}
+    \vspace{0.18cm}
+    {\normalsize\bfseries\color{bodyink} DEPARTAMENTO DE MATEMÁTICA APLICADA E ESTATÍSTICA\par}
+    \vspace{0.45cm}
+    {\color{uspblue}\rule{0.76\textwidth}{1.1pt}\par}
+
+    \vspace{1.55cm}
+    {\huge\bfseries\color{uspnavy} Projeto de Otimização\par}
+    \vspace{0.25cm}
+    {\Huge\bfseries O Problema do Empacotamento\par}
+    \vspace{0.65cm}
+    {\Large\color{uspblue} SME0110--2026: Programação Matemática\par}
+    \vspace{0.18cm}
+    {\large\itshape Relatório Técnico de Modelagem e Resolução\par}
+
+    \vspace{1.35cm}
+    \begin{minipage}{0.80\textwidth}
+        \raggedright
+        {\large\bfseries\color{uspnavy} Autores}\par
+        \vspace{0.35cm}
+        \begin{tabularx}{\linewidth}{@{}Xr@{}}
+            Davi Gabriel Domingues & Nº USP: \textless inserir\textgreater \\
+            Arthur Domingues Rios & Nº USP: \textless inserir\textgreater \\
+            Matheus Vieira Fernandes & Nº USP: \textless inserir\textgreater \\
+            João Ricardo de Almeida Lustosa & Nº USP: \textless inserir\textgreater \\
+            Gabriel Phelippe Prado & Nº USP: \textless inserir\textgreater \\
+        \end{tabularx}
+        \vspace{0.75cm}
+
+        {\large\bfseries\color{uspnavy} Docente}\par
+        \vspace{0.12cm}
+        Prof. Dr. Marcos Mansano Furlan
+    \end{minipage}
+
     \vfill
-    
-    {\large São Carlos -- SP}\\[0.1cm]
-    {\large \today}
+    {\large\bfseries São Carlos -- SP\par}
+    \vspace{0.12cm}
+    {\large\today\par}
 \end{titlepage}
 
 % Retorna a numeração das páginas a partir do sumário
@@ -80,9 +244,10 @@
 Este trabalho propõe uma variante do Problema do Empacotamento (Bin Packing Problem -- BPP) aplicada à alocação de memória em sistemas embarcados. O modelo considera operações com demandas conhecidas e durações discretas, permitindo a reutilização temporal dos blocos de memória quando não houver sobreposição entre as execuções. Além de selecionar as classes de pools de memória e dimensionar a quantidade de blocos necessária em cada classe, a formulação empacota os pools em regiões de SRAM com capacidades possivelmente distintas. A solução exata será obtida por meio dos solvers Gurobi e SCIP, enquanto um método alternativo será desenvolvido para instâncias de maior porte. A comparação entre as abordagens considerará a qualidade das soluções, o tempo de processamento e o gap de otimalidade.
 \end{abstract}
 
-\newpage
+\clearpage
 \tableofcontents
-\newpage
+\thispagestyle{plain}
+\clearpage
 
 \section{Introdução}
 \subsection{Contextualização}
@@ -302,22 +467,99 @@ Embora o cenário seja inspirado em sistemas embarcados e em problemas de aloca�
 \section{Solução via Solvers de Otimização}
 
 \subsection{Implementação Computacional}
-A implementação dos modelos matemáticos foi realizada na linguagem Python (versão 3.x), escolhida pela sua adoção no ambiente científico e pela integração com bibliotecas de otimização. Os arquivos JSON em \texttt{solucaoExata/dados} armazenam os cenários de entrada; o módulo \texttt{data\_loader.py} os converte em objetos \texttt{Instance}; \texttt{main.py} coordena a execução; \texttt{model.py} valida os parâmetros, calcula os parâmetros derivados $a_{kj}$ e $U_{jb}$ e concentra as expressões comuns; \texttt{gurobi\_solver.py} e \texttt{scip\_solver.py} implementam os respectivos adaptadores; e \texttt{output.py} grava os resultados em JSON e TXT.
+A implementação dos modelos matemáticos foi realizada na linguagem Python (versão 3.x), escolhida pela sua adoção no ambiente científico e pela integração com bibliotecas de otimização. Os arquivos JSON em \path{solucaoExata/dados} armazenam os cenários de entrada; o módulo \path{data_loader.py} os converte em objetos \path{Instance}; \path{main.py} coordena a execução individual ou em lote (\path{--all}); \path{model.py} valida os parâmetros de entrada e o limite de tempo (\path{validate_time_limit}), calcula os parâmetros derivados $a_{kj}$ e $U_{jb}$ e concentra as expressões algébricas comuns; \path{gurobi_solver.py} e \path{scip_solver.py} implementam os respectivos adaptadores; e \path{output.py} grava os resultados em JSON e TXT, gerando automaticamente diagnósticos estruturais e conclusões comparativas.
 
 A instância é representada em um arquivo JSON pelos vetores de demanda, duração, necessidade de memória e categoria das operações, bem como tamanho dos blocos, categoria dos pools candidatos e capacidade das regiões. Para cada operação, são criadas variáveis binárias $x_{kj}$ e variáveis inteiras $u_{kjt}$; para os pools, são criadas as variáveis $n_j$, $z_{jb}$ e $n_{jb}$; e, para as regiões, são criadas as variáveis binárias $y_b$. As restrições de compatibilidade, atendimento da demanda, ocupação temporal, instalação, capacidade e segregação são adicionadas diretamente conforme a formulação apresentada na \hyperref[sec:modelagem]{Seção \ref{sec:modelagem}}.
 
-O código possui dois backends independentes: a API \texttt{gurobipy} para o Gurobi e a biblioteca \texttt{PySCIPOpt} para o SCIP. Ambos recebem a mesma instância, os mesmos pesos $(0{,}6,0{,}3,0{,}1)$, o mesmo limite de tempo e a mesma função objetivo normalizada. Dessa forma, a comparação não altera a formulação matemática entre os solvers. As bibliotecas são importadas somente quando o respectivo backend é executado, permitindo validar a estrutura do programa mesmo em ambientes que não possuam os dois solvers instalados.
+O código possui dois backends independentes: a API \path{gurobipy} para o Gurobi e a biblioteca \path{PySCIPOpt} para o SCIP. Ambos recebem a mesma instância, os mesmos pesos $(0{,}6,0{,}3,0{,}1)$, o mesmo limite de tempo e a mesma função objetivo normalizada. Dessa forma, a comparação não altera a formulação matemática entre os solvers. As bibliotecas são importadas somente quando o respectivo backend é executado, permitindo validar a estrutura do programa mesmo em ambientes que não possuam os dois solvers instalados. Adicionalmente, o fluxo de execução distingue falhas de validação estrutural prévia ao solver (\path{INVALID_INSTANCE}, como $L_k > H$ ou ausência de pool compatível) de inviabilidades matemáticas provadas durante a resolução (\path{INFEASIBLE}) e de restrições de tamanho da licença padrão de demonstração do Gurobi (\path{LICENSE_LIMIT}, acima de $2000$ variáveis ou restrições).
 
-Ao final da execução, são coletados o status, o valor da função objetivo, os valores de $R$, $M$ e $F$, o tempo de processamento, o número de variáveis, o número de restrições e o gap de otimalidade. Esses dados são gravados nos arquivos \texttt{solucaoExata/resultados/resultados\_simulacoes.json} e \texttt{solucaoExata/resultados/resultados\_simulacoes.txt}, formando a base das tabelas comparativas das seções seguintes. A função objetivo implementada é uma soma ponderada normalizada; portanto, não se trata de uma otimização lexicográfica estrita.
+Ao final da execução, são coletados o status, o valor da função objetivo, os valores de $R$, $M$ e $F$, o tempo de processamento, o número de variáveis, o número de restrições e o gap de otimalidade. Esses dados são gravados no diretório \path{solucaoExata/resultados/}, formando a base das tabelas comparativas das seções seguintes. A função objetivo implementada é uma soma ponderada normalizada; portanto, não se trata de uma otimização lexicográfica estrita.
 
 \subsection{Análise do Gurobi (Solver Comercial)}
-\textit{[A ser desenvolvida após a implementação. Para cada instância, serão apresentados o status da solução, os valores de $R$, $M$ e $F$, o tempo de processamento, o número de variáveis e restrições e o gap de otimalidade informado pelo Gurobi.]}
+Os experimentos com o solver comercial Gurobi (versão 13.x) foram conduzidos sobre uma bateria de $14$ instâncias projetadas para abranger casos de viabilidade em pequeno e médio porte, execuções de grande porte e situações de inviabilidade matemática e estrutural. A Tabela \ref{tab:resultados-gurobi} sintetiza as métricas obtidas pelo Gurobi nos cenários avaliados (com limite de tempo de $5\text{ s}$ para o cenário \path{grande_porte_subotimo_tempo} e $8\text{ s}$ para os demais).
+
+\begin{table}[!htbp]
+\centering
+\caption{Resultados obtidos com o solver comercial Gurobi na bateria de instâncias.}
+\label{tab:resultados-gurobi}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{3pt}
+\rowcolors{2}{tablealt}{white}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\ttfamily\footnotesize}X >{\centering\arraybackslash\scriptsize}p{1.85cm} >{\centering\arraybackslash\scriptsize}p{2.35cm} C{1.05cm} C{0.9cm} C{1.35cm} C{2.2cm}@{}}
+\toprule
+\textbf{Instância} & \shortstack{\textbf{Var. /}\\\textbf{Restr.}} & \textbf{Status} & \shortstack{\textbf{Tempo}\\\textbf{(s)}} & \shortstack{\textbf{Gap}\\\textbf{(\%)}} & {\scriptsize\textbf{Objetivo}} & {\scriptsize$(R,M,F)$} \\
+\midrule
+\path{instancia_exemplo} & $471$ / $667$ & \path{OPTIMAL} & $0{,}0065$ & $0{,}00$ & $0{,}734946$ & $(288, 112, 68)$ \\
+\path{viavel_reuso_temporal} & $405$ / $291$ & \path{OPTIMAL} & $0{,}0069$ & $0{,}00$ & $0{,}575000$ & $(128, 112, 0)$ \\
+\path{viavel_tradeoff_ponderado} & $607$ / $605$ & \path{OPTIMAL} & $0{,}0222$ & $0{,}00$ & $0{,}518417$ & $(224, 128, 170)$ \\
+\path{viavel_fronteira_capacidade} & $195$ / $273$ & \path{OPTIMAL} & $0{,}0011$ & $0{,}00$ & $0{,}900000$ & $(288, 288, 0)$ \\
+\midrule
+\path{grande_porte_denso} & $1691$ / $1155$ & \path{OPTIMAL} & $0{,}1923$ & $0{,}00$ & $0{,}509172$ & $(480, 472, 311)$ \\
+\path{grande_porte_otimo} & $1891$ / $1568$ & \path{OPTIMAL} & $0{,}4796$ & $0{,}00$ & $0{,}817481$ & $(584, 520, 425)$ \\
+\path{grande_porte_subotimo_tempo} & $1904$ / $1751$ & \path{OPTIMAL} & $1{,}5772$ & $0{,}00$ & $0{,}575705$ & $(524, 468, 238)$ \\
+\path{grande_porte_acima_licenca} & $2172$ / $828$ & \path{LICENSE_LIMIT} & --- & --- & --- & --- \\
+\midrule
+\path{inviavel_capacidade_sram} & $165$ / $253$ & \path{INFEASIBLE} & $0{,}0005$ & --- & --- & --- \\
+\path{inviavel_segregacao_categorias} & $176$ / $203$ & \path{INFEASIBLE} & $0{,}0031$ & --- & --- & --- \\
+\path{inviavel_limite_pools} & $301$ / $503$ & \path{INFEASIBLE} & $0{,}0016$ & --- & --- & --- \\
+\path{inviavel_indivisibilidade_pool} & $36$ / $61$ & \path{INFEASIBLE} & $0{,}0003$ & --- & --- & --- \\
+\path{inviavel_bloco_maior_que_regiao} & $128$ / $172$ & \path{INFEASIBLE} & $0{,}0020$ & --- & --- & --- \\
+\path{inviavel_duracao_horizonte} & --- & \path{INVALID_INSTANCE} & --- & --- & --- & --- \\
+\path{inviavel_sem_pool_compativel} & --- & \path{INVALID_INSTANCE} & --- & --- & --- & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nos cenários viáveis de pequeno e médio porte, o Gurobi convergiu para a solução ótima (\path{gap} $= 0{,}00\%$) em menos de $25\text{ ms}$. Destaca-se em \path{viavel_reuso_temporal} o fator de reutilização temporal de $4{,}29\times$ ($480\text{ B}$ de demanda bruta atendidos por $M=112\text{ B}$ em pools físicos, com fragmentação nula $F=0$ e desativação de uma região inteira de SRAM). Em \path{viavel_fronteira_capacidade}, o solver operou no limite estrito de saturação física ($R=M=288\text{ B}$, ocupando $100\%$ da SRAM instalada sem folga regional). Nas instâncias de grande porte com até $2000$ variáveis e restrições (\path{grande_porte_denso}, \path{grande_porte_otimo} e \path{grande_porte_subotimo_tempo}), o pré-processamento (\textit{presolve}), os cortes planos e as heurísticas primais do Gurobi permitiram provar a otimalidade global em no máximo $1{,}58\text{ s}$. Já na instância \path{grande_porte_acima_licenca} ($2172$ variáveis), observa-se a limitação prática da licença padrão distribuída via \path{pip}, que restringe modelos acima de $2000$ variáveis ou restrições quando não há uma licença acadêmica completa configurada no ambiente. Por fim, nas cinco instâncias matematicamente inviáveis, o Gurobi certificou a inviabilidade (\path{INFEASIBLE}) em tempo inferior a $4\text{ ms}$.
 
 \subsection{Análise do SCIP (Solver Livre)}
-\textit{[A ser desenvolvida após a implementação. Serão registradas as mesmas métricas obtidas com o Gurobi, utilizando as mesmas instâncias e condições experimentais. Essa padronização permitirá comparar a qualidade das soluções e o comportamento do solver livre em relação ao solver comercial.]}
+A mesma bateria de instâncias foi submetida ao solver livre SCIP (via \path{PySCIPOpt} 6.x), preservando integralmente as variáveis, restrições, constantes de normalizacao e pesos da função objetivo. A Tabela \ref{tab:resultados-scip} apresenta os resultados obtidos pelo SCIP.
+
+\begin{table}[!htbp]
+\centering
+\caption{Resultados obtidos com o solver livre SCIP na bateria de instâncias.}
+\label{tab:resultados-scip}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{3pt}
+\rowcolors{2}{tablealt}{white}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\ttfamily\footnotesize}X >{\centering\arraybackslash\scriptsize}p{1.85cm} >{\centering\arraybackslash\scriptsize}p{2.35cm} C{1.05cm} C{0.9cm} C{1.35cm} C{2.2cm}@{}}
+\toprule
+\textbf{Instância} & \shortstack{\textbf{Var. /}\\\textbf{Restr.}} & \textbf{Status} & \shortstack{\textbf{Tempo}\\\textbf{(s)}} & \shortstack{\textbf{Gap}\\\textbf{(\%)}} & {\scriptsize\textbf{Objetivo}} & {\scriptsize$(R,M,F)$} \\
+\midrule
+\path{instancia_exemplo} & $471$ / $667$ & \path{optimal} & $0{,}0425$ & $0{,}00$ & $0{,}734946$ & $(288, 112, 68)$ \\
+\path{viavel_reuso_temporal} & $405$ / $291$ & \path{optimal} & $0{,}0116$ & $0{,}00$ & $0{,}575000$ & $(128, 112, 0)$ \\
+\path{viavel_tradeoff_ponderado} & $607$ / $605$ & \path{optimal} & $0{,}0509$ & $0{,}00$ & $0{,}518417$ & $(224, 128, 170)$ \\
+\path{viavel_fronteira_capacidade} & $195$ / $273$ & \path{optimal} & $0{,}0023$ & $0{,}00$ & $0{,}900000$ & $(288, 288, 0)$ \\
+\midrule
+\path{grande_porte_denso} & $1691$ / $1155$ & \path{optimal} & $1{,}0323$ & $0{,}00$ & $0{,}509172$ & $(480, 472, 311)$ \\
+\path{grande_porte_otimo} & $1891$ / $1568$ & \path{optimal} & $5{,}5634$ & $0{,}00$ & $0{,}817481$ & $(584, 520, 425)$ \\
+\path{grande_porte_subotimo_tempo} & $1904$ / $1751$ & \path{timelimit} & $5{,}0001$ & $9{,}39$ & $0{,}583800$ & $(540, 464, 226)$ \\
+\path{grande_porte_acima_licenca} & $2172$ / $828$ & \path{optimal} & $0{,}1140$ & $0{,}00$ & $0{,}729006$ & $(768, 304, 128)$ \\
+\midrule
+\path{inviavel_capacidade_sram} & $165$ / $253$ & \path{infeasible} & $0{,}0014$ & --- & --- & --- \\
+\path{inviavel_segregacao_categorias} & $176$ / $203$ & \path{infeasible} & $0{,}0028$ & --- & --- & --- \\
+\path{inviavel_limite_pools} & $301$ / $503$ & \path{infeasible} & $0{,}0053$ & --- & --- & --- \\
+\path{inviavel_indivisibilidade_pool} & $36$ / $61$ & \path{infeasible} & $0{,}0006$ & --- & --- & --- \\
+\path{inviavel_bloco_maior_que_regiao} & $128$ / $172$ & \path{infeasible} & $0{,}0054$ & --- & --- & --- \\
+\path{inviavel_duracao_horizonte} & --- & \path{INVALID_INSTANCE} & --- & --- & --- & --- \\
+\path{inviavel_sem_pool_compativel} & --- & \path{INVALID_INSTANCE} & --- & --- & --- & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+O SCIP obteve exatamente os mesmos valores ótimos de função objetivo e dos critérios $(R, M, F)$ em todas as instâncias de pequeno e médio porte, bem como em \path{grande_porte_denso} e \path{grande_porte_otimo}. Além disso, por não impor restrições de licenciamento quanto ao número de variáveis, o SCIP resolveu até a otimalidade a instância \path{grande_porte_acima_licenca} ($2172$ variáveis e $828$ restrições) em $0{,}114\text{ s}$, demonstrando a utilidade prática de um solver de código aberto quando membros da equipe ou ambientes de implantação não dispõem de licença comercial/acadêmica irrestrita. Em contrapartida, no cenário fortemente acoplado \path{grande_porte_subotimo_tempo} sob limite de $5\text{ s}$, o SCIP encerrou por limite de tempo (\path{timelimit}) com \path{gap} de $9{,}39\%$ e solução factível subótima ($0{,}583800$).
 
 \subsection{Comparativo de Desempenho}
-\textit{[A ser desenvolvida após a execução dos experimentos. Serão incluídas tabelas e gráficos comparando o tempo, o status, o gap e os valores dos objetivos obtidos com o Gurobi e o SCIP. A análise deverá distinguir soluções ótimas, soluções factíveis e situações em que o limite de tempo for atingido.]}
+A comparação direta entre Gurobi e SCIP permite extrair conclusões fundamentais sobre otimalidade, escalabilidade, comportamento sob limite de tempo e diagnóstico de inviabilidade:
+
+\begin{enumerate}
+    \item \textbf{Consistência da formulação e coincidência de ótimos:} Em todas as seis instâncias viáveis em que ambos os solvers declararam otimalidade (\path{instancia_exemplo}, \path{viavel_reuso_temporal}, \path{viavel_tradeoff_ponderado}, \path{viavel_fronteira_capacidade}, \path{grande_porte_denso} e \path{grande_porte_otimo}), tanto o valor da função objetivo quanto os três critérios individuais $(R, M, F)$ coincidiram integralmente entre Gurobi e SCIP, validando a equivalência algébrica das duas implementações.
+    \item \textbf{Velocidade de resolução (\textit{speedup}) e escalabilidade:} O Gurobi apresentou menor tempo de execução em todas as instâncias viáveis resolvidas por ambos. A razão de desempenho (\textit{speedup}) foi de $6{,}50\times$ em \path{instancia_exemplo}, $5{,}37\times$ em \path{grande_porte_denso} ($0{,}19\text{ s}$ vs.\ $1{,}03\text{ s}$) e atingiu $11{,}60\times$ em \path{grande_porte_otimo} ($0{,}48\text{ s}$ vs.\ $5{,}56\text{ s}$). À medida que o horizonte $H$ e o número de operações simultâneas crescem, a árvore de \textit{Branch-and-Bound} sofre com simetrias temporais e combinatórias, nas quais o motor comercial do Gurobi converge de forma substancialmente mais rápida.
+    \item \textbf{Qualidade de solução sob limite de tempo e hierarquia de pesos:} Na instância \path{grande_porte_subotimo_tempo} ($1904$ variáveis e $1751$ restrições, limite de $5\text{ s}$), o Gurobi provou a otimalidade em $1{,}58\text{ s}$ com $(R, M, F) = (524, 468, 238)$ e objetivo $0{,}575705$, enquanto o SCIP atingiu o limite de $5{,}00\text{ s}$ (\path{gap} de $9{,}39\%$) com $(R, M, F) = (540, 464, 226)$ e objetivo $0{,}583800$. Nota-se que a solução subótima do SCIP possuía memória ocupada $M$ e fragmentação $F$ ligeiramente menores, porém exigiu $R = 540\text{ B}$ de capacidade regional reservada contra $R = 524\text{ B}$ do Gurobi. Esse resultado ilustra na prática a atuação dos pesos $(\lambda_R, \lambda_M, \lambda_F) = (0{,}6, 0{,}3, 0{,}1)$, em que a economia de capacidade de SRAM ativada ($R$) domina a função objetivo.
+    \item \textbf{Certificação de inviabilidade matemática e estrutural:} Os experimentos confirmaram cinco regimes distintos de inviabilidade no MILP, todos certificados em poucos milissegundos por ambos os solvers: (i) capacidade global de SRAM insuficiente para o pico temporal mínimo (\path{inviavel_capacidade_sram}); (ii) conflito espacial na segregação de criticidade, quando há $3$ categorias ativas para apenas $2$ regiões de SRAM (\path{inviavel_segregacao_categorias}); (iii) limite global de pools \path{max_pools} inferior ao número de categorias ativas (\path{inviavel_limite_pools}); (iv) indivisibilidade espacial de um pool entre regiões ($\sum_b z_{jb}\le 1$) combinada ao pico temporal pelo Princípio da Casa dos Pombos, exigindo $96\text{ B}$ contíguos onde cada região comporta apenas $64\text{ B}$, ainda que a SRAM total seja de $192\text{ B}$ (\path{inviavel_indivisibilidade_pool}); e (v) menor bloco compatível maior que a capacidade individual das regiões, $U_{jb}=0$ (\path{inviavel_bloco_maior_que_regiao}), além dos dois casos barrados preventivamente pela validação estrutural pré-solver (\path{inviavel_duracao_horizonte} e \path{inviavel_sem_pool_compativel}).
+\end{enumerate}
 
 \section{Método de Solução Alternativo}
 
@@ -325,29 +567,30 @@ Ao final da execução, são coletados o status, o valor da função objetivo, o
 O BPP é um problema NP-difícil, de modo que a resolução exata pode se tornar custosa à medida que aumentam o número de operações, períodos, classes e regiões. Em cenários de sistemas embarcados, uma solução aproximada pode ser conveniente quando o tempo de resposta é mais relevante que a obtenção imediata de uma prova de otimalidade. Por esse motivo, será investigado um Algoritmo Genético como método alternativo, com o objetivo de produzir soluções factíveis em tempo computacional compatível com instâncias de maior porte.
 
 \subsection{Representação das soluções}
-\textit{[A ser desenvolvida. A representação deverá codificar as decisões relativas ao início das operações e, quando necessário, à escolha das classes e das regiões. A codificação será definida de modo a atender à demanda de cada operação e permitir a verificação das restrições de capacidade e de segregação entre categorias.]}
+\begin{pendingbox}\small\itshape [A ser desenvolvida. A representação deverá codificar as decisões relativas ao início das operações e, quando necessário, à escolha das classes e das regiões. A codificação será definida de modo a atender à demanda de cada operação e permitir a verificação das restrições de capacidade e de segregação entre categorias.]\end{pendingbox}
 
 \subsection{Estrutura do Algoritmo Genético}
-\textit{[A ser desenvolvida. Esta seção descreverá a população inicial, a função de aptidão, os mecanismos de seleção, cruzamento e mutação, o elitismo e o critério de parada. A função de aptidão deverá utilizar a mesma soma ponderada normalizada da Equação \eqref{eq:objetivo-ponderado}, além das penalizações necessárias para soluções inviáveis.]}
+\begin{pendingbox}\small\itshape [A ser desenvolvida. Esta seção descreverá a população inicial, a função de aptidão, os mecanismos de seleção, cruzamento e mutação, o elitismo e o critério de parada. A função de aptidão deverá utilizar a mesma soma ponderada normalizada da Equação \eqref{eq:objetivo-ponderado}, além das penalizações necessárias para soluções inviáveis.]\end{pendingbox}
 
 \subsection{Tratamento da inviabilidade}
-\textit{[A ser desenvolvida. Serão descritos os mecanismos utilizados para impedir ou penalizar soluções que violem o atendimento da demanda, o horizonte de execução, a compatibilidade entre operação e classe, a capacidade das regiões de SRAM ou a segregação entre categorias.]}
+\begin{pendingbox}\small\itshape [A ser desenvolvida. Serão descritos os mecanismos utilizados para impedir ou penalizar soluções que violem o atendimento da demanda, o horizonte de execução, a compatibilidade entre operação e classe, a capacidade das regiões de SRAM ou a segregação entre categorias.]\end{pendingbox}
 
 \subsection{Resultados Alcançados e Convergência}
-\textit{[A ser desenvolvida após a implementação. Serão analisados o tempo de execução, a evolução da melhor aptidão, a estabilidade entre diferentes execuções e a diferença entre a solução heurística e a melhor solução obtida pelos solvers ou pelos respectivos limites inferiores.]}
+\begin{pendingbox}\small\itshape [A ser desenvolvida após a implementação. Serão analisados o tempo de execução, a evolução da melhor aptidão, a estabilidade entre diferentes execuções e a diferença entre a solução heurística e a melhor solução obtida pelos solvers ou pelos respectivos limites inferiores.]\end{pendingbox}
 
 \section{Conclusão}
 
 \subsection{Resumo das Contribuições}
-\textit{[A ser desenvolvida após a conclusão dos experimentos. A seção deverá sintetizar a formulação, as implementações, os resultados dos dois solvers e o desempenho do método alternativo, sem antecipar conclusões que ainda não tenham sido verificadas experimentalmente.]}
+\begin{pendingbox}\small\itshape [A ser desenvolvida após a conclusão dos experimentos. A seção deverá sintetizar a formulação, as implementações, os resultados dos dois solvers e o desempenho do método alternativo, sem antecipar conclusões que ainda não tenham sido verificadas experimentalmente.]\end{pendingbox}
 
 \subsection{Avaliação dos Métodos Aplicados}
-\textit{[A ser desenvolvida. Serão discutidas as vantagens e limitações da solução exata e da meta-heurística, considerando a qualidade das soluções, o tempo de processamento, a escalabilidade e a capacidade de fornecer certificados de otimalidade.]}
+\begin{pendingbox}\small\itshape [A ser desenvolvida. Serão discutidas as vantagens e limitações da solução exata e da meta-heurística, considerando a qualidade das soluções, o tempo de processamento, a escalabilidade e a capacidade de fornecer certificados de otimalidade.]\end{pendingbox}
 
 \subsection{Trabalhos Futuros}
-\textit{[Como extensões, poderão ser incorporadas relações de precedência, preempção, múltiplos recursos, restrições bidimensionais ou tridimensionais e custos energéticos associados às diferentes regiões de memória. Essas extensões não fazem parte do modelo principal deste relatório.]}
+\begin{pendingbox}\small\itshape [Como extensões, poderão ser incorporadas relações de precedência, preempção, múltiplos recursos, restrições bidimensionais ou tridimensionais e custos energéticos associados às diferentes regiões de memória. Essas extensões não fazem parte do modelo principal deste relatório.]\end{pendingbox}
 
 % Referências Bibliográficas (Padrão IEEE)
+\clearpage
 \begin{thebibliography}{99}
 
 \bibitem{buttazzo2011}
