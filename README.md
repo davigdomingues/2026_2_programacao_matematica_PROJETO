@@ -232,10 +232,13 @@ O diretório `solucaoExata/dados/` inclui cenários representativos de viabilida
 - **Grandes execuções (`grande porte`)**:
   - `grande_porte_denso.json` ($1691$ variáveis, $1155$ restrições): horizonte longo ($H=16$) com $59$ execuções e alta eficiência de ocupação ($98{,}3\%$ da SRAM ativada, speedup de $5{,}37\times$ a favor do Gurobi);
   - `grande_porte_otimo.json` ($1891$ variáveis, $1568$ restrições): ambos provam otimalidade global ($R=584$, $M=520$, $F=425$), com o Gurobi mais de $11\times$ mais rápido que o SCIP;
-  - `grande_porte_subotimo_tempo.json` ($1904$ variáveis, $1751$ restrições, `--time-limit 5`): Gurobi prova o ótimo ($R=524$, $M=468$, $F=238$, `gap=0.0`), enquanto o SCIP atinge `timelimit` com solução factível subótima ($R=540$, $M=464$, $F=226$, `gap=9.39%`).
-- **Situações inviáveis (`solver`)**:
+  - `grande_porte_subotimo_tempo.json` ($1904$ variáveis, $1751$ restrições, `--time-limit 5`): Gurobi prova o ótimo ($R=524$, $M=468$, $F=238$, `gap=0.0`), enquanto o SCIP atinge `timelimit` com solução factível subótima ($R=540$, $M=464$, $F=226$, `gap=9.39%`);
+  - `grande_porte_acima_licenca.json` ($2172$ variáveis, $828$ restrições): instância que excede o limite de $2000$ variáveis da licença restrita padrão do `gurobipy` (`LICENSE_LIMIT`), sendo resolvida até a otimalidade pelo solver livre SCIP.
+- **Situações inviáveis (`solver` e `validação estrutural`)**:
   - `inviavel_capacidade_sram.json`: inviabilidade provada pelos solvers (`INFEASIBLE` / `infeasible`) por capacidade global de SRAM insuficiente frente ao pico simultâneo no horizonte;
   - `inviavel_segregacao_categorias.json`: inviabilidade provada pelos solvers por conflito entre $3$ categorias ativas de criticidade e apenas $2$ regiões físicas de SRAM;
   - `inviavel_limite_pools.json`: inviabilidade provada pelos solvers pela restrição `max_pools=2` frente a $3$ categorias ativas;
   - `inviavel_indivisibilidade_pool.json`: inviabilidade provada pelos solvers pela indivisibilidade espacial de um pool entre regiões ($\sum_b z_{jb}\le 1$) combinada ao pico temporal de uma operação;
-  - `inviavel_bloco_maior_que_regiao.json`: inviabilidade provada pelos solvers quando o menor bloco compatível com uma operação excede a capacidade individual das regiões de SRAM ($U_{jb}=0$).
+  - `inviavel_bloco_maior_que_regiao.json`: inviabilidade provada pelos solvers quando o menor bloco compatível com uma operação excede a capacidade individual das regiões de SRAM ($U_{jb}=0$);
+  - `inviavel_duracao_horizonte.json`: inviabilidade estrutural barrada na validação prévia (`Instance.validate()`) por duração $L_k > H$;
+  - `inviavel_sem_pool_compativel.json`: inviabilidade estrutural barrada na validação prévia por ausência de pool candidato compatível em tamanho e categoria ($a_{kj}=0$).
