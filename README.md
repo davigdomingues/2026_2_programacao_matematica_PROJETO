@@ -18,7 +18,7 @@ A função objetivo minimiza a soma ponderada normalizada de capacidade reservad
 
 As dependências são importadas somente quando o respectivo solver é solicitado:
 
-Os comandos abaixo devem ser executados a partir da raiz do projeto (servem para dar diferentes dimensões de instâncias para teste da aplicacao):
+Os comandos abaixo devem ser executados a partir da raiz do projeto (servem para dar diferentes dimensões de instâncias para teste da aplicação):
 
 ```bash
 python3 -m solucaoExata.codigos.main --solver both
