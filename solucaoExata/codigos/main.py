@@ -64,8 +64,8 @@ def parse_arguments() -> argparse.Namespace:
     # O TXT e derivado automaticamente trocando a extensao deste caminho.
     parser.add_argument(
         "--output",
-        default=str(DEFAULT_OUTPUT),
-        help="Arquivo JSON que recebera os resultados.",
+        default=None,
+        help="Arquivo JSON de saida (ou diretorio de destino quando usado com --all).",
     )
     parser.add_argument(
         "--all",
@@ -155,24 +155,52 @@ def main() -> None:
     # Le a configuracao escolhida pelo usuario.
     args = parse_arguments()
     if args.all:
+        # Se --all estiver presente, --output deve ser um diretorio.
+        # (Exceto quando --output for None, caso em que usamos o padrao).
+        if args.output is not None:
+            output_dir = Path(args.output)
+            if output_dir.suffix.lower() in {".json", ".txt"} or (
+                output_dir.exists() and output_dir.is_file()
+            ):
+                raise SystemExit(
+                    "Erro: com --all, --output deve indicar um diretorio de destino, nao um arquivo."
+                )
+            output_dir.mkdir(
+                parents=True, exist_ok=True
+            )  # Cria o diretorio se nao existir
+        # Caso o usuario nao especifique um diretorio de saida, usamos o padrao
+        else:
+            output_dir = RESULTS_DIR
+
+        # Itera sobre todas as instancias JSON presentes no diretorio de dados
         for instance_file in sorted(DATA_DIR.glob("*.json")):
-            target_output = RESULTS_DIR / f"resultado_{instance_file.stem}.json"
+            target_output = output_dir / f"resultado_{instance_file.stem}.json"
             execute_instance(
                 instance_file,
                 target_output,
                 args.solver,
                 args.time_limit,
             )
-            if instance_file.name == "instancia_exemplo.json":
-                execute_instance(
-                    instance_file,
-                    DEFAULT_OUTPUT,
-                    args.solver,
-                    args.time_limit,
+            # Se a instancia exemplo foi processada e o usuario nao especificou diretorio de saida,
+            # copia-se o resultado para o local padrao solucaoExata/resultados/.
+            if instance_file.name == "instancia_exemplo.json" and args.output is None:
+                default_json = str(DEFAULT_OUTPUT)
+                default_txt = default_json.rsplit(".", 1)[0] + ".txt"
+                target_txt = str(target_output).rsplit(".", 1)[0] + ".txt"
+                DEFAULT_OUTPUT.write_text(
+                    target_output.read_text(encoding="utf-8"),
+                    encoding="utf-8",
+                )
+                # O mesmo acontece com o TXT.
+                Path(default_txt).write_text(
+                    Path(target_txt).read_text(encoding="utf-8"),
+                    encoding="utf-8",
                 )
         return
 
-    execute_instance(args.instance, args.output, args.solver, args.time_limit)
+    # Se nao estiver usando --all, executa apenas a instancia fornecida.
+    output_path = args.output if args.output is not None else str(DEFAULT_OUTPUT)
+    execute_instance(args.instance, output_path, args.solver, args.time_limit)
 
 
 if __name__ == "__main__":
