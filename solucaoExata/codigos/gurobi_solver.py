@@ -171,18 +171,22 @@ def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]
     R, M, F, objective = objective_expressions(instance, variables, parameters)
     model.setObjective(objective, GRB.MINIMIZE)
     model.update()
+    # Otimizacao efetiva do modelo
     try:
         model.optimize()
+    # Tratamento de erro caso a licenca seja excedida
     except gp.GurobiError as error:
-        return {
-            "solver": "Gurobi",
-            "status": "LICENSE_LIMIT",
-            "runtime": 0.0,
-            "variables": model.NumVars,
-            "constraints": model.NumConstrs,
-            "gap": None,
-            "error": str(error),
-        }
+        if error.errno == GRB.Error.SIZE_LIMIT_EXCEEDED:
+            return {
+                "solver": "Gurobi",
+                "status": "LICENSE_LIMIT",
+                "runtime": 0.0,
+                "variables": model.NumVars,
+                "constraints": model.NumConstrs,
+                "gap": None,
+                "error": str(error),
+            }
+        raise  # Caso o erro nao seja de licenca, ele sera lancado.
     # Metadados disponiveis mesmo quando nao existe solucao inteira.
     result = {
         "solver": "Gurobi",
