@@ -69,7 +69,7 @@
     {
       "solver": "Gurobi",
       "status": "OPTIMAL",
-      "runtime": 0.006506919860839844,
+      "runtime": 0.007080078125,
       "variables": 471,
       "constraints": 667,
       "gap": 0.0,
@@ -81,7 +81,7 @@
     {
       "solver": "SCIP",
       "status": "optimal",
-      "runtime": 0.05257758300000148,
+      "runtime": 0.04121879203012213,
       "variables": 471,
       "constraints": 667,
       "gap": 0.0,
