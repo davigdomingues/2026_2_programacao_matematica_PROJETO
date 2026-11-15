@@ -18,7 +18,7 @@ A função objetivo minimiza a soma ponderada normalizada de capacidade reservad
 
 As dependências são importadas somente quando o respectivo solver é solicitado:
 
-Os comandos abaixo devem ser executados a partir da raiz do projeto:
+Os comandos abaixo devem ser executados a partir da raiz do projeto (servem para dar diferentes dimensões de instâncias para teste da aplicação):
 
 ```bash
 python3 -m solucaoExata.codigos.main --solver both
@@ -26,6 +26,8 @@ python3 -m solucaoExata.codigos.main --solver gurobi --time-limit 60
 python3 -m solucaoExata.codigos.main --solver scip --time-limit 60
 python3 -m solucaoExata.codigos.main --solver both --output solucaoExata/resultados/minha_execucao.json
 python3 -m solucaoExata.codigos.main --solver both --instance solucaoExata/dados/instancia_exemplo.json
+python3 -m solucaoExata.codigos.main --solver both --all --time-limit 8
+python3 -m solucaoExata.codigos.main --solver both --instance solucaoExata/dados/grande_porte_subotimo_tempo.json --time-limit 5
 ```
 
 Alternativamente, estando dentro de `solucaoExata`, use:
@@ -217,6 +219,27 @@ Cada resultado contém `status`, `runtime`, `variables`, `constraints`, `gap`, `
 
 O JSON preserva a instância completa e uma lista de resultados, sendo adequado para leitura por scripts. O TXT apresenta os mesmos dados em seções legíveis. Se um solver não estiver instalado, sua entrada contém `status: UNAVAILABLE` e a mensagem de instalação, sem impedir a execução do outro backend.
 
-### Alteração da instância
+### Alteração da instância e bateria de cenários (`solucaoExata/dados/`)
 
-Para testar outro cenário, copie `solucaoExata/dados/instancia_exemplo.json`, altere os valores e informe o novo arquivo com `--instance`. Não é necessário modificar os módulos dos solvers: eles consomem a mesma interface e continuam gerando a mesma estrutura de resultados.
+Para testar outro cenário, copie `solucaoExata/dados/instancia_exemplo.json`, altere os valores e informe o novo arquivo com `--instance` (ou utilize `--all` para processar todos os arquivos de `solucaoExata/dados/` e gravar `solucaoExata/resultados/resultado_<instancia>.json` e `.txt`). Não é necessário modificar os módulos dos solvers, dado que eles consomem a mesma interface e continuam gerando a mesma estrutura de resultados e conclusões automáticas.
+
+O diretório `solucaoExata/dados/` inclui cenários representativos de viabilidade, grandes execuções e inviabilidade:
+
+- **Otimalidade e casos viáveis (`pequeno/médio porte`)**:
+  - `instancia_exemplo.json`: cenário base de referência (`OPTIMAL` em ambos, $R=288$, $M=112$, $F=68$);
+  - `viavel_reuso_temporal.json`: alta reutilização temporal ($4{,}29\times$), fragmentação interna nula ($F=0$) e desativação de região excedente ($R=128$ de $192\text{ B}$);
+  - `viavel_tradeoff_ponderado.json`: consolidação de operações heterogêneas sob `max_pools=3`, priorizando menor reserva $R$ em troca de fragmentação $F$;
+  - `viavel_fronteira_capacidade.json`: operação na fronteira estrita de viabilidade com saturação total da SRAM ($R=M=288\text{ B}$, $100\%$ de ocupação e $F=0$).
+- **Grandes execuções (`grande porte`)**:
+  - `grande_porte_denso.json` ($1691$ variáveis, $1155$ restrições): horizonte longo ($H=16$) com $59$ execuções e alta eficiência de ocupação ($98{,}3\%$ da SRAM ativada, speedup de $5{,}37\times$ a favor do Gurobi);
+  - `grande_porte_otimo.json` ($1891$ variáveis, $1568$ restrições): ambos provam otimalidade global ($R=584$, $M=520$, $F=425$), com o Gurobi mais de $11\times$ mais rápido que o SCIP;
+  - `grande_porte_subotimo_tempo.json` ($1904$ variáveis, $1751$ restrições, `--time-limit 5`): Gurobi prova o ótimo ($R=524$, $M=468$, $F=238$, `gap=0.0`), enquanto o SCIP atinge `timelimit` com solução factível subótima ($R=540$, $M=464$, $F=226$, `gap=9.39%`);
+  - `grande_porte_acima_licenca.json` ($2172$ variáveis, $828$ restrições): instância que excede o limite de $2000$ variáveis da licença restrita padrão do `gurobipy` (`LICENSE_LIMIT`), sendo resolvida até a otimalidade pelo solver livre SCIP.
+- **Situações inviáveis (`solver` e `validação estrutural`)**:
+  - `inviavel_capacidade_sram.json`: inviabilidade provada pelos solvers (`INFEASIBLE` / `infeasible`) por capacidade global de SRAM insuficiente frente ao pico simultâneo no horizonte;
+  - `inviavel_segregacao_categorias.json`: inviabilidade provada pelos solvers por conflito entre $3$ categorias ativas de criticidade e apenas $2$ regiões físicas de SRAM;
+  - `inviavel_limite_pools.json`: inviabilidade provada pelos solvers pela restrição `max_pools=2` frente a $3$ categorias ativas;
+  - `inviavel_indivisibilidade_pool.json`: inviabilidade provada pelos solvers pela indivisibilidade espacial de um pool entre regiões ($\sum_b z_{jb}\le 1$) combinada ao pico temporal de uma operação;
+  - `inviavel_bloco_maior_que_regiao.json`: inviabilidade provada pelos solvers quando o menor bloco compatível com uma operação excede a capacidade individual das regiões de SRAM ($U_{jb}=0$);
+  - `inviavel_duracao_horizonte.json`: inviabilidade estrutural barrada na validação prévia (`Instance.validate()`) por duração $L_k > H$;
+  - `inviavel_sem_pool_compativel.json`: inviabilidade estrutural barrada na validação prévia por ausência de pool candidato compatível em tamanho e categoria ($a_{kj}=0$).

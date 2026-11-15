@@ -5,7 +5,13 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
-from .model import Instance, gurobi_value, model_parameters, objective_expressions
+from .model import (
+    Instance,
+    gurobi_value,
+    model_parameters,
+    objective_expressions,
+    validate_time_limit,
+)
 
 
 def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]:
@@ -29,6 +35,9 @@ def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]
     Raises:
         RuntimeError: Se ``gurobipy`` nao estiver instalado.
     """
+    # Valida o limite de tempo opcional antes de inicializar o solver.
+    validate_time_limit(time_limit)
+
     # O import tardio permite usar validacao e documentacao sem instalar os dois solvers.
     try:
         gp = importlib.import_module("gurobipy")
@@ -161,7 +170,23 @@ def solve(instance: Instance, time_limit: float | None = None) -> dict[str, Any]
     # Define e minimiza a soma ponderada normalizada de R, M e F.
     R, M, F, objective = objective_expressions(instance, variables, parameters)
     model.setObjective(objective, GRB.MINIMIZE)
-    model.optimize()
+    model.update()
+    # Otimizacao efetiva do modelo
+    try:
+        model.optimize()
+    # Tratamento de erro caso a licenca seja excedida
+    except gp.GurobiError as error:
+        if error.errno == GRB.Error.SIZE_LIMIT_EXCEEDED:
+            return {
+                "solver": "Gurobi",
+                "status": "LICENSE_LIMIT",
+                "runtime": 0.0,
+                "variables": model.NumVars,
+                "constraints": model.NumConstrs,
+                "gap": None,
+                "error": str(error),
+            }
+        raise  # Caso o erro nao seja de licenca, ele sera lancado.
     # Metadados disponiveis mesmo quando nao existe solucao inteira.
     result = {
         "solver": "Gurobi",

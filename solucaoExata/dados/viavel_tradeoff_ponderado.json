@@ -1,0 +1,30 @@
+{
+  "horizon": 10,
+  "demand": [3, 3, 2, 2, 2, 2],
+  "duration": [2, 2, 3, 2, 2, 3],
+  "memory": [10, 28, 14, 30, 12, 26],
+  "operation_category": [
+    "comunicacao",
+    "comunicacao",
+    "critica",
+    "critica",
+    "nao_critica",
+    "nao_critica"
+  ],
+  "block_size": [16, 32, 64, 16, 32, 64, 16, 32, 64],
+  "region_capacity": [128, 96, 64, 64],
+  "category": [
+    "comunicacao",
+    "comunicacao",
+    "comunicacao",
+    "critica",
+    "critica",
+    "critica",
+    "nao_critica",
+    "nao_critica",
+    "nao_critica"
+  ],
+  "weights": [0.6, 0.3, 0.1],
+  "max_pools": 3
+}
+

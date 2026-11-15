@@ -1,0 +1,13 @@
+{
+  "horizon": 6,
+  "demand": [2, 1],
+  "duration": [3, 8],
+  "memory": [16, 32],
+  "operation_category": ["comunicacao", "critica"],
+  "block_size": [16, 32, 16, 32],
+  "region_capacity": [128, 128],
+  "category": ["comunicacao", "comunicacao", "critica", "critica"],
+  "weights": [0.6, 0.3, 0.1],
+  "max_pools": null
+}
+
