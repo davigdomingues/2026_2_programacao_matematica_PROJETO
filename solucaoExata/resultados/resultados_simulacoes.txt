@@ -1,0 +1,51 @@
+RESULTADOS DAS SIMULACOES
+==========================
+
+INSTANCIA
+horizon: 8
+demand: [3, 2, 2, 1]
+duration: [2, 3, 1, 2]
+memory: [12, 25, 7, 40]
+operation_category: ['comunicacao', 'critica', 'comunicacao', 'nao_critica']
+block_size: [8, 16, 32, 64, 8, 16, 32, 64, 8, 16, 32, 64]
+region_capacity: [128, 96, 64]
+category: ['comunicacao', 'comunicacao', 'comunicacao', 'comunicacao', 'critica', 'critica', 'critica', 'critica', 'nao_critica', 'nao_critica', 'nao_critica', 'nao_critica']
+weights: [0.6, 0.3, 0.1]
+max_pools: None
+
+GUROBI
+------
+status: OPTIMAL
+runtime: 0.007080078125
+variables: 471
+constraints: 667
+gap: 0.0
+objective: 0.7349462365591397
+R: 288.0
+M: 112.0
+F: 68.0
+
+SCIP
+----
+status: optimal
+runtime: 0.04121879203012213
+variables: 471
+constraints: 667
+gap: 0.0
+objective: 0.7349462365591397
+R: 288.0
+M: 112.0
+F: 68.0
+
+CONCLUSOES
+==========
+Solucao otima encontrada por: Gurobi, SCIP.
+Valor da funcao objetivo: 0.734946; os solvers obtiveram resultados equivalentes.
+Menor tempo de execucao: 0.007080 s (Gurobi).
+Razao de desempenho (speedup): Gurobi foi 5.82x mais rapido que SCIP.
+Os solvers tambem coincidiram nos valores de R, M e F.
+Porte do modelo MILP: 471 variaveis e 667 restricoes (pequeno porte).
+Analise de capacidade (R e M): reservou R=288.0 B de 288 B disponiveis (100.0% da SRAM total) e ocupou M=112.0 B em pools (38.9% da capacidade ativada).
+Analise de fragmentacao (F): F=68.0 B acumulados em 8 execucoes (media de 8.50 B por execucao).
+Eficiencia de reutilizacao temporal: 140 B de demanda bruta acumulada atendidos com M=112.0 B de pools fisicos (fator de reuso temporal de 1.25x no horizonte H=8).
+

@@ -1,81 +1,621 @@
 \documentclass[12pt,a4paper]{article}
+
+% ----------------------------------------------------------
+% Codificação, idioma e tipografia
+% ----------------------------------------------------------
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[portuguese]{babel}
-\usepackage{amsmath, amsfonts, amssymb}
+\usepackage[brazilian]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% ----------------------------------------------------------
+% Matemática, tabelas e elementos gráficos
+% ----------------------------------------------------------
+\usepackage{amsmath,amsfonts,amssymb}
 \usepackage{graphicx}
-\usepackage{geometry}
-\usepackage{hyperref}
+\usepackage[table]{xcolor}
 \usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{caption}
 \usepackage{float}
 \usepackage{cite}
+\usepackage{indentfirst}
 
-% Configuração das margens
+% ----------------------------------------------------------
+% Organização e diagramação
+% ----------------------------------------------------------
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{abstract}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+
+% Paleta discreta, inspirada na identidade institucional.
+\definecolor{uspblue}{HTML}{006B87}
+\definecolor{uspnavy}{HTML}{003B5C}
+\definecolor{uspgray}{HTML}{F2F5F7}
+\definecolor{tablealt}{HTML}{F3F7F9}
+\definecolor{rulegray}{HTML}{CAD5DC}
+\definecolor{bodyink}{HTML}{252F35}
+
+% Margens preservadas do arquivo original (padrão 3 cm / 2 cm).
 \geometry{
-    top=2.5cm,
-    bottom=2.5cm,
+    a4paper,
+    top=3cm,
+    bottom=2cm,
     left=3cm,
-    right=2cm
+    right=2cm,
+    headheight=25pt,
+    headsep=0.55cm,
+    footskip=1cm
 }
 
-% Configuração de links
+% Links discretos e metadados do PDF.
 \hypersetup{
     colorlinks=true,
-    linkcolor=blue,
-    filecolor=magenta,      
-    urlcolor=cyan,
-    citecolor=blue,
+    linkcolor=uspnavy,
+    filecolor=uspnavy,
+    urlcolor=uspblue,
+    citecolor=uspnavy,
+    pdftitle={Projeto de Otimização: O Problema do Empacotamento},
+    pdfsubject={SME0110--2026: Programação Matemática},
+    pdfauthor={Davi Gabriel Domingues; Arthur Domingues Rios; Matheus Vieira Fernandes; João Ricardo de Almeida Lustosa; Gabriel Phelippe Prado}
 }
 
-\title{\textbf{Projeto de Otimização: O Problema do Empacotamento (Bin Packing)} \\ 
-\large Disciplina: SME 0110 - Programação Matemática}
+% Ritmo de leitura e acabamento tipográfico.
+\setstretch{1.12}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0.32em}
+\setlength{\emergencystretch}{2em}
+\setlength{\jot}{6pt}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
 
-\author{
-    Davi Gabriel Domingues - Nº USP: \\
-    Arthur Domingues Rios - Nº USP: \\
-    Matheus Vieira Gonçalves - Nº USP: \\
-    Joao Ricardo de Almeida Lustosa - Nº USP: \\
-    Gabriel Phelippe Prado - Nº USP: 
+% Hierarquia dos títulos.
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{uspblue}}
+  {\thesection}{0.8em}{}
+  [\vspace{0.35ex}{\color{uspblue}\titlerule[0.7pt]}]
+\titlespacing*{\section}{0pt}{2.1ex plus 0.8ex minus 0.2ex}{1.1ex}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{uspnavy}}
+  {\thesubsection}{0.8em}{}
+\titlespacing*{\subsection}{0pt}{1.65ex plus 0.5ex minus 0.2ex}{0.55ex}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{uspnavy}}
+  {\thesubsubsection}{0.7em}{}
+\titlespacing*{\subsubsection}{0pt}{1.2ex plus 0.3ex minus 0.2ex}{0.35ex}
+
+% Sumário: destaque para as seções e recuo consistente das subseções.
+\renewcommand{\cfttoctitlefont}{\hfill\Huge\bfseries\color{uspnavy}}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftsecfont}{\bfseries\color{uspblue}}
+\renewcommand{\cftsecpagefont}{\bfseries\color{uspblue}}
+\renewcommand{\cftsubsecfont}{\normalfont\color{bodyink}}
+\renewcommand{\cftsubsecpagefont}{\normalfont\color{bodyink}}
+\setlength{\cftbeforesecskip}{0.65em}
+\setlength{\cftsecnumwidth}{2.25em}
+\setlength{\cftsubsecindent}{2.25em}
+\setlength{\cftsubsecnumwidth}{2.9em}
+\renewcommand{\cftdotsep}{1.6}
+
+% Cabeçalho e rodapé uniformes, sem interferir na área útil do texto.
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\slshape\nouppercase{\leftmark}}
+\fancyhead[R]{\small\color{uspblue}\textsc{SME0110 -- 2026}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.45pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\quad #1}{}}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyhead[L]{\small\slshape\nouppercase{\leftmark}}
+  \fancyhead[R]{\small\color{uspblue}\textsc{SME0110 -- 2026}}
+  \fancyfoot[C]{\small\thepage}
+  \renewcommand{\headrulewidth}{0.45pt}
+  \renewcommand{\footrulewidth}{0pt}
+  \renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
 }
+
+% Listas compactas, com alinhamento e espaçamento previsíveis.
+\setlist[itemize]{
+    leftmargin=1.25cm,
+    itemsep=0.25em,
+    topsep=0.45em,
+    parsep=0pt,
+    label=\textcolor{uspblue}{\small\textbullet}
+}
+\setlist[enumerate]{
+    leftmargin=1.0cm,
+    itemsep=0.55em,
+    topsep=0.5em,
+    parsep=0.15em
+}
+
+% Legendas das tabelas.
+\captionsetup[table]{
+    position=top,
+    font=small,
+    labelfont={bf,color=uspblue},
+    textfont=normalfont,
+    justification=centering,
+    skip=7pt
+}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% Bloco discreto para indicar trechos que ainda estão em desenvolvimento.
+\newtcolorbox{pendingbox}{
+    enhanced,
+    breakable,
+    colback=uspgray,
+    colframe=uspgray,
+    boxrule=0pt,
+    borderline west={2pt}{0pt}{uspblue},
+    left=0.9em,
+    right=0.8em,
+    top=0.55em,
+    bottom=0.55em,
+    before skip=0.45em,
+    after skip=0.75em
+}
+
+% Resumo com largura um pouco menor que a área de texto.
+\renewcommand{\abstractnamefont}{\normalfont\Large\bfseries\color{uspnavy}}
+\renewcommand{\abstracttextfont}{\normalfont\small}
+\setlength{\absleftindent}{0.8cm}
+\setlength{\absrightindent}{0.8cm}
 
 \begin{document}
 
-\maketitle
+
+% ----------------------------------------------------------
+% CAPA
+% ----------------------------------------------------------
+\pagenumbering{gobble}
+\begin{titlepage}
+    \thispagestyle{empty}
+    \centering
+    \vspace*{0.35cm}
+
+    % O arquivo de logotipo acompanha o .tex; o fallback evita erro de compilação.
+    \IfFileExists{icmcLogo.png}{%
+        \includegraphics[width=0.32\textwidth]{icmcLogo.png}%
+    }{%
+        {\Large\bfseries\color{uspnavy} ICMC -- USP}\par
+    }
+
+    \vspace{0.55cm}
+    {\large\bfseries\color{uspnavy} UNIVERSIDADE DE SÃO PAULO -- ICMC\par}
+    \vspace{0.18cm}
+    {\normalsize\bfseries\color{bodyink} DEPARTAMENTO DE MATEMÁTICA APLICADA E ESTATÍSTICA\par}
+    \vspace{0.45cm}
+    {\color{uspblue}\rule{0.76\textwidth}{1.1pt}\par}
+
+    \vspace{1.55cm}
+    {\huge\bfseries\color{uspnavy} Projeto de Otimização\par}
+    \vspace{0.25cm}
+    {\Huge\bfseries O Problema do Empacotamento\par}
+    \vspace{0.65cm}
+    {\Large\color{uspblue} SME0110--2026: Programação Matemática\par}
+    \vspace{0.18cm}
+    {\large\itshape Relatório Técnico de Modelagem e Resolução\par}
+
+    \vspace{1.35cm}
+    \begin{minipage}{0.80\textwidth}
+        \raggedright
+        {\large\bfseries\color{uspnavy} Autores}\par
+        \vspace{0.35cm}
+        \begin{tabularx}{\linewidth}{@{}Xr@{}}
+            Davi Gabriel Domingues & Nº USP: \textless inserir\textgreater \\
+            Arthur Domingues Rios & Nº USP: \textless inserir\textgreater \\
+            Matheus Vieira Fernandes & Nº USP: \textless inserir\textgreater \\
+            João Ricardo de Almeida Lustosa & Nº USP: \textless inserir\textgreater \\
+            Gabriel Phelippe Prado & Nº USP: \textless inserir\textgreater \\
+        \end{tabularx}
+        \vspace{0.75cm}
+
+        {\large\bfseries\color{uspnavy} Docente}\par
+        \vspace{0.12cm}
+        Prof. Dr. Marcos Mansano Furlan
+    \end{minipage}
+
+    \vfill
+    {\large\bfseries São Carlos -- SP\par}
+    \vspace{0.12cm}
+    {\large\today\par}
+\end{titlepage}
+
+% Retorna a numeração das páginas a partir do sumário
+\pagenumbering{arabic}
 
 \begin{abstract}
-x
+Este trabalho propõe uma variante do Problema do Empacotamento (Bin Packing Problem -- BPP) aplicada à alocação de memória em sistemas embarcados. O modelo considera operações com demandas conhecidas e durações discretas, permitindo a reutilização temporal dos blocos de memória quando não houver sobreposição entre as execuções. Além de selecionar as classes de pools de memória e dimensionar a quantidade de blocos necessária em cada classe, a formulação empacota os pools em regiões de SRAM com capacidades possivelmente distintas. A solução exata será obtida por meio dos solvers Gurobi e SCIP, enquanto um método alternativo será desenvolvido para instâncias de maior porte. A comparação entre as abordagens considerará a qualidade das soluções, o tempo de processamento e o gap de otimalidade.
 \end{abstract}
 
+\clearpage
 \tableofcontents
-\newpage
+\thispagestyle{plain}
+\clearpage
 
 \section{Introdução}
+\subsection{Contextualização}
+Sistemas embarcados e dispositivos de borda executam aplicações sob restrições rigorosas de memória, processamento e energia. Nesses ambientes, a previsibilidade temporal e o gerenciamento determinístico dos recursos são fundamentais para a confiabilidade do sistema, especialmente quando as aplicações possuem requisitos de tempo real \cite{buttazzo2011}. Muitos microcontroladores, em particular, não dispõem de mecanismos de memória virtual ou de estratégias de alocação dinâmica suficientemente previsíveis. Torna-se necessário, portanto, planejar estaticamente os recursos utilizados durante a execução, de modo que a aplicação possa operar dentro dos limites físicos do dispositivo.
 
-\section{Modelagem Matemática}
+Uma aplicação relevante desse problema está na implantação de modelos de aprendizado de máquina em microcontroladores. Tensores, ativações intermediárias e estruturas auxiliares podem ocupar regiões de memória distintas ao longo da execução e, quando seus períodos de utilização não se sobrepõem, podem compartilhar os mesmos blocos físicos. Trabalhos recentes sobre a implantação de modelos compactos em microcontroladores destacam a necessidade de considerar simultaneamente as características dos dados e as diferentes memórias disponíveis \cite{scherer2024}. De modo semelhante, a distribuição de código e dados entre memórias Flash e RAM envolve decisões de alocação submetidas a restrições rígidas de capacidade e consumo energético \cite{pallister2014}.
+
+\subsection{Relação com o Problema do Empacotamento}
+O Problema do Empacotamento clássico consiste em alocar itens indivisíveis em caixas de capacidade limitada, minimizando uma medida de custo, como o número de caixas utilizadas. O problema estudado neste relatório estende essa ideia ao considerar que o tamanho dos itens não é conhecido previamente. As operações representam demandas de uso de memória, os pools de memória representam itens cujo tamanho depende do número de blocos reservados e as regiões de SRAM representam as caixas do empacotamento.
+
+A formulação proposta não pretende reproduzir toda a complexidade de um escalonador de sistemas operacionais. Para manter o modelo compatível com o escopo do projeto e com as exigências do enunciado da disciplina \cite{enunciado}, as relações de precedência são removidas. As operações são, portanto, consideradas independentes, mas permanecem sujeitas a demandas, durações e a um horizonte de execução limitado. A reutilização temporal da memória continua representada pela possibilidade de operações que não são executadas simultaneamente compartilharem os mesmos blocos.
+
+\subsection{Objetivo do trabalho}
+O objetivo deste trabalho é desenvolver e avaliar um modelo de programação inteira mista capaz de determinar, simultaneamente, o escalonamento das operações, a classe de pool utilizada, a quantidade de blocos reservada e a região de SRAM destinada a cada pool. A formulação será investigada por meio de um solver comercial, de um solver livre e de um método alternativo, conforme requerido pelo enunciado.
+
+\section{Modelagem Matemática} \label{sec:modelagem}
+O problema é modelado como uma variante do BPP que combina reutilização temporal e dimensionamento endógeno dos itens. O tamanho de cada pool não é conhecido previamente, pois depende do pico de operações simultâneas que utilizam a classe correspondente. Além disso, como as regiões de SRAM podem possuir capacidades distintas, o empacotamento deve respeitar simultaneamente a capacidade física de cada região e a indivisibilidade dos pools.
 
 \subsection{Conjuntos e Índices}
+\begin{itemize}
+    \item $K$: conjunto de tipos de operação, indexado por $k$;
+    \item $P = \{0,1,\ldots,H-1\}$: conjunto de períodos do horizonte de execução;
+    \item $S_k = \{0,1,\ldots,H-L_k\}$: possíveis instantes de início de uma operação do tipo $k$;
+    \item $J$: conjunto de \textit{memory pools} candidatos (classes candidatas caracterizadas simultaneamente pelo tamanho de bloco e pela categoria de criticidade), indexado por $j$;
+    \item $B$: conjunto de regiões de SRAM, indexado por $b$.
+\end{itemize}
 
 \subsection{Parâmetros}
+\begin{itemize}
+    \item $Q_k$: demanda total do tipo de operação $k$;
+    \item $L_k$: duração, em períodos, de cada execução do tipo $k$;
+    \item $s_k$: quantidade de memória necessária por uma execução do tipo $k$;
+    \item $c_j$: tamanho, em bytes, de cada bloco do pool candidato $j$;
+    \item $C_b$: capacidade da região de SRAM $b$;
+    \item $\mathcal{G}$: conjunto de categorias de criticidade/finalidade, como comunicação, operações críticas e operações não críticas;
+    \item $g_{\text{op}}(k)\in\mathcal{G}$: categoria associada ao tipo de operação $k$;
+    \item $g(j)\in\mathcal{G}$: categoria associada ao pool candidato $j$;
+    \item $a_{kj}$: parâmetro binário igual a 1 se o pool candidato $j$ for compatível em tamanho e categoria com a operação $k$ ($c_j \geq s_k$ e $g_{\text{op}}(k) = g(j)$), e 0 caso contrário;
+    \item $U_{jb}=\left\lfloor C_b/c_j\right\rfloor$: número máximo de blocos do pool candidato $j$ que cabe na região $b$;
+    \item $P_{\max}$: número máximo opcional de pools instalados.
+\end{itemize}
 
-\subsection{Variáveis de Decisão}
+\subsection{Variáveis de decisão}
+\begin{itemize}
+    \item $x_{kj}\in\{0,1\}$: igual a 1 se o tipo $k$ utilizar o pool candidato $j$;
+    \item $u_{kjt}\in\mathbb{Z}_{\geq 0}$: quantidade de operações do tipo $k$, associadas ao pool candidato $j$, iniciadas no período $t$;
+    \item $n_j\in\mathbb{Z}_{\geq 0}$: quantidade total de blocos reservados no pool candidato $j$;
+    \item $z_{jb}\in\{0,1\}$: igual a 1 se o pool candidato $j$ for instalado na região $b$;
+    \item $n_{jb}\in\mathbb{Z}_{\geq 0}$: quantidade de blocos do pool candidato $j$ instalada na região $b$;
+    \item $y_b\in\{0,1\}$: igual a 1 se a região $b$ for utilizada.
+\end{itemize}
 
-\subsection{Função Objetivo e Restrições}
+Os domínios das variáveis são, portanto,
+
+\begin{equation}
+    x_{kj},z_{jb},y_b\in\{0,1\},\qquad
+    u_{kjt},n_j,n_{jb}\in\mathbb{Z}_{\geq 0}.
+    \label{eq:dominios}
+\end{equation}
+
+\subsection{Restrições de associação e demanda}
+Cada tipo de operação deve ser associado a exatamente um pool candidato compatível (tanto em tamanho de bloco quanto em categoria). Essa decisão garante que todas as execuções de um mesmo tipo utilizem blocos de tamanho uniforme dentro de sua respectiva categoria e permite que a fragmentação interna seja calculada diretamente a partir do pool escolhido:
+
+\begin{equation}
+    \sum_{j\in J}x_{kj}=1 \quad \forall k\in K.
+    \label{eq:associacao}
+\end{equation}
+
+\begin{equation}
+    x_{kj}\leq a_{kj} \quad \forall k\in K,\ j\in J.
+    \label{eq:compatibilidade}
+\end{equation}
+
+Uma vez definido o pool candidato de cada tipo, sua demanda deve ser distribuída integralmente entre os instantes admissíveis do horizonte. Essa condição é expressa por:
+
+\begin{equation} \label{eq:demanda}
+    \sum_{t\in S_k}u_{kjt}=Q_kx_{kj}
+    \quad \forall k\in K,\ j\in J.
+\end{equation}
+
+Consequentemente, se um pool candidato não for escolhido, nenhuma operação do tipo correspondente poderá ser iniciada nele. Como todas as execuções de um mesmo tipo utilizam o mesmo pool candidato, a variável $x_{kj}$ determina simultaneamente a compatibilidade e o tamanho de bloco de todas essas execuções.
+
+\subsection{Horizonte e ocupação temporal}
+O horizonte de execução é discretizado em $H$ períodos. Quando uma operação do tipo $k$ é iniciada no instante $t$, ela ocupa memória durante o intervalo semiaberto $[t,t+L_k)$. A definição de $S_k$ restringe os instantes de início de modo que toda execução seja concluída antes do encerramento do horizonte.
+
+Na restrição a seguir, $t$ e $p$ têm papéis diferentes. O índice $t$ representa o instante em que uma operação é iniciada, enquanto $p$ representa um período fixo usado para verificar a ocupação da memória. Uma operação iniciada em $t$ ocupa o período $p$ exatamente quando $t\leq p<t+L_k$. Portanto, para cada período $p$, somam-se somente as operações que estão em execução nesse período. A quantidade de blocos reservados deve ser suficiente para atender ao maior número de operações simultâneas ao longo de todo o horizonte:
+
+\begin{equation}
+    \sum_{k\in K}\sum_{t\in S_k:\ t\leq p<t+L_k}u_{kjt}\leq n_j
+    \quad \forall j\in J,\ p\in P.
+    \label{eq:pico}
+\end{equation}
+
+\subsection{Instalação dos pools nas regiões de SRAM}
+Cada pool candidato $j\in J$ representa um item indivisível no empacotamento e deve permanecer integralmente em uma única região física de SRAM, sem que seus $n_j$ blocos sejam fatiados entre regiões distintas. Essa hipótese é representada pelo conjunto de restrições:
+
+\begin{equation}
+    \sum_{b\in B}z_{jb}\leq 1 \quad \forall j\in J,
+    \label{eq:unica-regiao}
+\end{equation}
+
+\begin{equation}
+    n_j=\sum_{b\in B}n_{jb} \quad \forall j\in J,
+    \label{eq:total-blocos}
+\end{equation}
+
+\begin{equation}
+    z_{jb}\leq n_{jb}\leq U_{jb}z_{jb}
+    \quad \forall j\in J,\ b\in B.
+    \label{eq:blocos-regiao}
+\end{equation}
+
+Ressalta-se que a restrição \eqref{eq:unica-regiao} impede a divisão de um mesmo pool candidato $j$ entre duas ou mais regiões, garantindo que a totalidade dos blocos $n_j$ dimensionados pelo pico temporal em \eqref{eq:pico} seja alocada contiguamente na única região $b$ onde $z_{jb}=1$, mas não restringe o uso de blocos de mesmo tamanho em regiões diferentes. Como o conjunto $J$ contém múltiplos pools candidatos que podem compartilhar o mesmo tamanho em bytes, $c_j = c_{j'}$ para $j \neq j'$, o modelo permite instalar pools de mesmo tamanho de bloco em diferentes regiões de SRAM sempre que necessário para respeitar a capacidade física das regiões ou a segregação de categorias.
+
+Para impedir que um pool candidato seja utilizado sem ter sido instalado em alguma região, impõe-se:
+
+\begin{equation}
+    x_{kj}\leq\sum_{b\in B}z_{jb}
+    \quad \forall k\in K,\ j\in J.
+    \label{eq:existencia-pool}
+\end{equation}
+
+A capacidade física de cada região é respeitada pela seguinte restrição:
+
+\begin{equation}
+    \sum_{j\in J}c_jn_{jb}\leq C_by_b
+    \quad \forall b\in B.
+    \label{eq:capacidade-regiao}
+\end{equation}
+
+\subsection{Segregação de pools por categoria}
+Em determinadas aplicações embarcadas, a simples limitação de capacidade não é suficiente para definir uma organização segura da memória. Pools associados a operações críticas, comunicação e monitoramento, por exemplo, podem exigir separação espacial para reduzir a possibilidade de interferência entre áreas com diferentes níveis de criticidade. Essa separação contribui ainda para a inspeção da organização da SRAM e para a definição de políticas de acesso mais claras.
+
+Como operações de uma mesma categoria podem demandar tamanhos de memória distintos, o conjunto de pools candidatos $J$ é estruturado de forma unidimensional, linearizando a matriz de tamanhos de bloco por categorias de criticidade, podendo incluir múltiplas instâncias candidatas por par tamanho-categoria. Assim, cada índice $j\in J$ possui simultaneamente um tamanho de bloco $c_j$ e uma categoria $g(j)\in\mathcal{G}$, garantindo que todas as categorias disponham de todos os tamanhos de bloco candidatos sem a necessidade de adicionar um índice extra às variáveis de decisão. Por exemplo, considerando 4 tamanhos de bloco candidatos para cada uma das 3 categorias ($|J|=12$), pode-se adotar a seguinte organização por faixas de índices:
+
+\begin{equation}
+    g(j)=
+    \begin{cases}
+        \text{comunicação}, & 1\leq j\leq 4,\\
+        \text{operação crítica}, & 5\leq j\leq 8,\\
+        \text{operação não crítica}, & 9\leq j\leq 12,
+    \end{cases}
+    \label{eq:categorias-pools}
+\end{equation}
+em que cada subfaixa percorre todos os tamanhos de bloco disponíveis (por exemplo, $16, 32, 64$ e $128\text{ bytes}$).
+
+Na perspectiva do arquivo de dados JSON, essa linearização é representada diretamente pelos vetores paralelos de tamanho $c_j$ e de categoria $g(j)$ para os candidatos em $J$, como ilustrado de forma simplificada por:
+\begin{equation}
+    (g(0),g(1),g(2),g(3))=
+    (\text{comunicação},\text{comunicação},
+    \text{crítica},\text{não crítica}).
+    \label{eq:categorias-pools-json}
+\end{equation}
+
+Para outro cenário (ou para disponibilizar múltiplos pools candidatos de mesmo tamanho e categoria a fim de distribuir demandas elevadas entre mais regiões de SRAM), basta expandir esses vetores no arquivo da instância, sem modificar o modelo matemático ou os solvers. O aspecto essencial é que tanto o tamanho $c_j$ quanto a categoria $g(j)$ sejam atributos previamente conhecidos de cada pool candidato $j$, e não decisões criadas pelo solver. Para impedir que pools de categorias diferentes sejam instalados na mesma região de SRAM, impõe-se:
+
+\begin{equation}
+    z_{jb}+z_{j'b}\leq 1
+    \quad \forall b\in B,\ j,j'\in J:\ g(j)\neq g(j').
+    \label{eq:segregacao-categorias}
+\end{equation}
+
+Como $z_{jb}$ indica a instalação do pool $j$ na região $b$, a restrição \eqref{eq:segregacao-categorias} permite a coexistência de pools pertencentes à mesma categoria, como um pool de $32\text{ B}$ e outro de $128\text{ B}$, ambos de operações críticas, mas impede que duas categorias distintas ocupem uma mesma região. 
+
+Essa condição reflete a exigência de segregação espacial presente em Sistemas de Criticidade Mista (Mixed-Criticality Systems - MCS), onde tarefas de alta criticidade, como o controle de atuadores em tempo real, devem ser isoladas de tarefas de baixa criticidade, a exemplo de logs e transmissão de rede, para evitar a propagação de falhas e garantir a segurança e certificação do sistema \cite{burns2017}. Embora o modelo matemático não substitua mecanismos de controle em nível de hardware, como as Unidades de Proteção de Memória (Memory Protection Units - MPUs) amplamente utilizadas na indústria, a separação estrutural no empacotamento dos \textit{pools} garante desde o nível de compilação/alocação que diferentes categorias ocupem regiões físicas estanques da SRAM. Essa abordagem arquitetural complementa a necessidade de isolamento de recursos em sistemas embarcados \cite{buttazzo2011} e o fluxo eficiente de dados em ambientes heterogêneos \cite{scherer2024}.
+
+Opcionalmente, o número de pools instalados pode ser limitado por:
+
+\begin{equation}
+    \sum_{j\in J}\sum_{b\in B}z_{jb}\leq P_{\max}.
+    \label{eq:limite-pools}
+\end{equation}
+
+\subsection{Função objetivo ponderada}
+O modelo utiliza três critérios, com maior importância para a capacidade total reservada, importância intermediária para a memória ocupada e menor importância para a fragmentação. Primeiro, define-se a capacidade total das regiões ativadas:
+
+\begin{equation}
+    R=\sum_{b\in B}C_by_b.
+    \label{eq:reserva}
+\end{equation}
+
+Em seguida, minimiza-se a memória efetivamente ocupada pelos pools:
+
+\begin{equation}
+    M=\sum_{j\in J}\sum_{b\in B}c_jn_{jb}.
+    \label{eq:memoria}
+\end{equation}
+
+Por fim, define-se a fragmentação interna, calculada como a diferença entre o tamanho do bloco escolhido e a demanda real da operação:
+
+\begin{equation}
+    F=\sum_{k\in K}\sum_{j\in J}Q_k(c_j-s_k)x_{kj}.
+    \label{eq:fragmentacao}
+\end{equation}
+
+Como $R$, $M$ e $F$ são grandezas com unidades e escalas diferentes, seus valores são normalizados por constantes positivas $\overline{R}$, $\overline{M}$ e $\overline{F}$, que podem ser obtidas a partir de limites superiores válidos para a instância. A função objetivo passa a ser uma soma ponderada:
+
+\begin{equation}
+    \min\quad
+    \lambda_R\frac{R}{\overline{R}}
+    +\lambda_M\frac{M}{\overline{M}}
+    +\lambda_F\frac{F}{\overline{F}},
+    \qquad
+    \lambda_R+\lambda_M+\lambda_F=1,
+    \qquad
+    \lambda_R>\lambda_M>\lambda_F\geq 0.
+    \label{eq:objetivo-ponderado}
+\end{equation}
+
+Os pesos devem ser definidos antes dos experimentos e mantidos iguais para os dois solvers e para o método alternativo. Como exemplo, pode-se utilizar $(\lambda_R,\lambda_M,\lambda_F)=(0{,}6,0{,}3,0{,}1)$, caso em que a redução da capacidade reservada recebe a maior prioridade, seguida pela redução da memória ocupada e, por fim, da fragmentação. Diferentemente da formulação lexicográfica pura, a soma ponderada permite que uma melhora em um critério de menor prioridade compense parcialmente uma piora em um critério de maior prioridade.
+
+\subsection{Hipóteses e limitações do modelo}
+O modelo assume que as demandas $Q_k$, as durações $L_k$, as necessidades de memória $s_k$ e as categorias $g_{\text{op}}(k)$ são conhecidas. As operações são indivisíveis, não podem ser interrompidas e não possuem relações de precedência. A remoção das precedências é uma simplificação deliberada, adotada para concentrar a análise na reutilização temporal e no empacotamento dos pools. Caso a aplicação utilize segregação por categorias, as categorias $g_{\text{op}}(k)$ e $g(j)$ também deverão ser fornecidas como parte da instância. Além disso, se algum $L_k$ for maior que $H$, a instância será inviável para o horizonte considerado; da mesma forma, uma operação sem pool candidato compatível em tamanho e categoria não poderá ser atendida.
+
+Embora o cenário seja inspirado em sistemas embarcados e em problemas de alocação de memória, a formulação permanece uma variante de Bin Packing: os pools são os itens, as regiões de SRAM são as caixas e as restrições de capacidade correspondem ao empacotamento.
 
 \section{Solução via Solvers de Otimização}
 
+\subsection{Implementação Computacional}
+A implementação dos modelos matemáticos foi realizada na linguagem Python (versão 3.x), escolhida pela sua adoção no ambiente científico e pela integração com bibliotecas de otimização. Os arquivos JSON em \path{solucaoExata/dados} armazenam os cenários de entrada; o módulo \path{data_loader.py} os converte em objetos \path{Instance}; \path{main.py} coordena a execução individual ou em lote (\path{--all}); \path{model.py} valida os parâmetros de entrada e o limite de tempo (\path{validate_time_limit}), calcula os parâmetros derivados $a_{kj}$ e $U_{jb}$ e concentra as expressões algébricas comuns; \path{gurobi_solver.py} e \path{scip_solver.py} implementam os respectivos adaptadores; e \path{output.py} grava os resultados em JSON e TXT, gerando automaticamente diagnósticos estruturais e conclusões comparativas.
+
+A instância é representada em um arquivo JSON pelos vetores de demanda, duração, necessidade de memória e categoria das operações, bem como tamanho dos blocos, categoria dos pools candidatos e capacidade das regiões. Para cada operação, são criadas variáveis binárias $x_{kj}$ e variáveis inteiras $u_{kjt}$; para os pools, são criadas as variáveis $n_j$, $z_{jb}$ e $n_{jb}$; e, para as regiões, são criadas as variáveis binárias $y_b$. As restrições de compatibilidade, atendimento da demanda, ocupação temporal, instalação, capacidade e segregação são adicionadas diretamente conforme a formulação apresentada na \hyperref[sec:modelagem]{Seção \ref{sec:modelagem}}.
+
+O código possui dois backends independentes: a API \path{gurobipy} para o Gurobi e a biblioteca \path{PySCIPOpt} para o SCIP. Ambos recebem a mesma instância, os mesmos pesos $(0{,}6,0{,}3,0{,}1)$, o mesmo limite de tempo e a mesma função objetivo normalizada. Dessa forma, a comparação não altera a formulação matemática entre os solvers. As bibliotecas são importadas somente quando o respectivo backend é executado, permitindo validar a estrutura do programa mesmo em ambientes que não possuam os dois solvers instalados. Adicionalmente, o fluxo de execução distingue falhas de validação estrutural prévia ao solver (\path{INVALID_INSTANCE}, como $L_k > H$ ou ausência de pool compatível) de inviabilidades matemáticas provadas durante a resolução (\path{INFEASIBLE}) e de restrições de tamanho da licença padrão de demonstração do Gurobi (\path{LICENSE_LIMIT}, acima de $2000$ variáveis ou restrições).
+
+Ao final da execução, são coletados o status, o valor da função objetivo, os valores de $R$, $M$ e $F$, o tempo de processamento, o número de variáveis, o número de restrições e o gap de otimalidade. O gap de otimalidade relativo (MIP Gap) quantifica a proximidade entre a melhor solução inteira factível encontrada ($Z_{\text{primal}}$) e o limite inferior proveniente das relaxações lineares e cortes na árvore de \textit{Branch-and-Bound} ($Z_{\text{dual}}$), sendo formalmente definido por:
+\begin{equation}
+    \text{Gap} = \frac{|Z_{\text{primal}} - Z_{\text{dual}}|}{|Z_{\text{primal}}|}.
+    \label{eq:mip-gap}
+\end{equation}
+Quando o solver reporta um $\text{Gap} = 0{,}0\%$, certifica-se matematicamente a convergência exata e a garantia de que não existe solução inteira factível com valor inferior, declarando-se o status \texttt{OPTIMAL}. Quando a resolução é interrompida por limite de tempo (\texttt{TIME\_LIMIT} / \texttt{timelimit}), um $\text{Gap} > 0{,}0\%$ limita o erro máximo da solução factível encontrada em relação ao limite teórico. Esses dados são gravados no diretório \path{solucaoExata/resultados/}, formando a base das tabelas comparativas das seções seguintes. A função objetivo implementada é uma soma ponderada normalizada; portanto, não se trata de uma otimização lexicográfica estrita.
+
+\subsection{Análise do Gurobi (Solver Comercial)}
+Os experimentos com o solver comercial Gurobi (versão 13.x) foram conduzidos sobre uma bateria de $15$ instâncias projetadas para abranger casos de viabilidade em pequeno e médio porte, execuções de grande porte e situações de inviabilidade matemática e estrutural.
+
+Quanto aos limites temporais de execução (\textit{time limit}), adotou-se o valor padrão de $5\text{ s}$ para a avaliação sob pressão de tempo (em particular no cenário \path{grande_porte_subotimo_tempo}, dimensionado para ilustrar a interrupção prematura do \textit{Branch-and-Bound} antes do encerramento da busca), e de $8\text{ s}$ na execução em lote (\path{--all}) para garantir a terminação determinística e ágil de toda a bateria de testes. A escolha do limiar de $5\text{ s}$ justifica-se pelo compromisso prático em sistemas embarcados, pois enquanto o Gurobi é capaz de encontrar e provar o ótimo global em cerca de $1{,}5\text{ s}$, esse intervalo é intencionalmente insuficiente para que o SCIP conclua o fechamento completo da árvore de busca na mesma instância densa, viabilizando a análise comparativa entre soluções ótimas certificadas e soluções factíveis subótimas acompanhadas de seus respectivos gaps de otimalidade.
+
+A Tabela \ref{tab:resultados-gurobi} sintetiza as métricas obtidas pelo Gurobi nos cenários avaliados.
+
+\begin{table}[!htbp]
+\centering
+\caption{Resultados obtidos com o solver comercial Gurobi na bateria de instâncias.}
+\label{tab:resultados-gurobi}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{3pt}
+\rowcolors{2}{tablealt}{white}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\ttfamily\footnotesize}X >{\centering\arraybackslash\scriptsize}p{1.85cm} >{\centering\arraybackslash\scriptsize}p{2.35cm} C{1.05cm} C{0.9cm} C{1.35cm} C{2.2cm}@{}}
+\toprule
+\textbf{Instância} & \shortstack{\textbf{Var. /}\\\textbf{Restr.}} & \textbf{Status} & \shortstack{\textbf{Tempo}\\\textbf{(s)}} & \shortstack{\textbf{Gap}\\\textbf{(\%)}} & {\scriptsize\textbf{Objetivo}} & {\scriptsize$(R,M,F)$} \\
+\midrule
+\path{instancia_exemplo} & $471$ / $667$ & \path{OPTIMAL} & $0{,}0065$ & $0{,}00$ & $0{,}734946$ & $(288, 112, 68)$ \\
+\path{viavel_reuso_temporal} & $405$ / $291$ & \path{OPTIMAL} & $0{,}0069$ & $0{,}00$ & $0{,}575000$ & $(128, 112, 0)$ \\
+\path{viavel_tradeoff_ponderado} & $607$ / $605$ & \path{OPTIMAL} & $0{,}0222$ & $0{,}00$ & $0{,}518417$ & $(224, 128, 170)$ \\
+\path{viavel_fronteira_capacidade} & $195$ / $273$ & \path{OPTIMAL} & $0{,}0011$ & $0{,}00$ & $0{,}900000$ & $(288, 288, 0)$ \\
+\midrule
+\path{grande_porte_denso} & $1691$ / $1155$ & \path{OPTIMAL} & $0{,}1923$ & $0{,}00$ & $0{,}509172$ & $(480, 472, 311)$ \\
+\path{grande_porte_otimo} & $1891$ / $1568$ & \path{OPTIMAL} & $0{,}4796$ & $0{,}00$ & $0{,}817481$ & $(584, 520, 425)$ \\
+\path{grande_porte_subotimo_tempo} & $1904$ / $1751$ & \path{OPTIMAL} & $1{,}5772$ & $0{,}00$ & $0{,}575705$ & $(524, 468, 238)$ \\
+\path{grande_porte_acima_licenca} & $2172$ / $828$ & \path{OPTIMAL} & $0{,}0226$ & $0{,}00$ & $0{,}729006$ & $(768, 304, 128)$ \\
+\midrule
+\path{inviavel_capacidade_sram} & $165$ / $253$ & \path{INFEASIBLE} & $0{,}0005$ & --- & --- & --- \\
+\path{inviavel_segregacao_categorias} & $176$ / $203$ & \path{INFEASIBLE} & $0{,}0031$ & --- & --- & --- \\
+\path{inviavel_limite_pools} & $301$ / $503$ & \path{INFEASIBLE} & $0{,}0016$ & --- & --- & --- \\
+\path{inviavel_indivisibilidade_pool} & $36$ / $61$ & \path{INFEASIBLE} & $0{,}0003$ & --- & --- & --- \\
+\path{inviavel_bloco_maior_que_regiao} & $128$ / $172$ & \path{INFEASIBLE} & $0{,}0020$ & --- & --- & --- \\
+\path{inviavel_duracao_horizonte} & --- & \path{INVALID_INSTANCE} & --- & --- & --- & --- \\
+\path{inviavel_sem_pool_compativel} & --- & \path{INVALID_INSTANCE} & --- & --- & --- & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nos cenários viáveis de pequeno e médio porte, o Gurobi convergiu para a solução ótima (\path{gap} $= 0{,}00\%$) em menos de $25\text{ ms}$. Destaca-se em \path{viavel_reuso_temporal} o fator de reutilização temporal de $4{,}29\times$ ($480\text{ B}$ de demanda bruta atendidos por $M=112\text{ B}$ em pools físicos, com fragmentação nula $F=0$ e desativação de uma região inteira de SRAM). Em \path{viavel_fronteira_capacidade}, o solver operou no limite estrito de saturação física ($R=M=288\text{ B}$, ocupando $100\%$ da SRAM instalada sem folga regional). Nas instâncias de grande porte com até $2000$ variáveis e restrições (\path{grande_porte_denso}, \path{grande_porte_otimo} e \path{grande_porte_subotimo_tempo}), o pré-processamento (\textit{presolve}), os cortes planos e as heurísticas primais do Gurobi permitiram provar a otimalidade global em no máximo $1{,}58\text{ s}$. Já a instância \path{grande_porte_acima_licenca} ($2172$ variáveis e $828$ restrições) tem seu nome motivado por ultrapassar o teto de $2000$ variáveis ou restrições da licença padrão de demonstração distribuída via \path{pip} (na qual o código reportaria \path{LICENSE_LIMIT}); com a licença acadêmica ativada no ambiente de testes, o Gurobi resolveu-a até a otimalidade (\path{OPTIMAL}) em apenas $0{,}0226\text{ s}$, obtendo $(R, M, F) = (768, 304, 128)$. Por fim, nas cinco instâncias matematicamente inviáveis, o Gurobi certificou a inviabilidade (\path{INFEASIBLE}) em tempo inferior a $4\text{ ms}$.
+
+\subsection{Análise do SCIP (Solver Livre)}
+A mesma bateria de instâncias foi submetida ao solver livre SCIP (via \path{PySCIPOpt} 6.x), preservando integralmente as variáveis, restrições, constantes de normalizacao e pesos da função objetivo. A Tabela \ref{tab:resultados-scip} apresenta os resultados obtidos pelo SCIP.
+
+\begin{table}[!htbp]
+\centering
+\caption{Resultados obtidos com o solver livre SCIP na bateria de instâncias.}
+\label{tab:resultados-scip}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{3pt}
+\rowcolors{2}{tablealt}{white}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\ttfamily\footnotesize}X >{\centering\arraybackslash\scriptsize}p{1.85cm} >{\centering\arraybackslash\scriptsize}p{2.35cm} C{1.05cm} C{0.9cm} C{1.35cm} C{2.2cm}@{}}
+\toprule
+\textbf{Instância} & \shortstack{\textbf{Var. /}\\\textbf{Restr.}} & \textbf{Status} & \shortstack{\textbf{Tempo}\\\textbf{(s)}} & \shortstack{\textbf{Gap}\\\textbf{(\%)}} & {\scriptsize\textbf{Objetivo}} & {\scriptsize$(R,M,F)$} \\
+\midrule
+\path{instancia_exemplo} & $471$ / $667$ & \path{optimal} & $0{,}0425$ & $0{,}00$ & $0{,}734946$ & $(288, 112, 68)$ \\
+\path{viavel_reuso_temporal} & $405$ / $291$ & \path{optimal} & $0{,}0116$ & $0{,}00$ & $0{,}575000$ & $(128, 112, 0)$ \\
+\path{viavel_tradeoff_ponderado} & $607$ / $605$ & \path{optimal} & $0{,}0509$ & $0{,}00$ & $0{,}518417$ & $(224, 128, 170)$ \\
+\path{viavel_fronteira_capacidade} & $195$ / $273$ & \path{optimal} & $0{,}0023$ & $0{,}00$ & $0{,}900000$ & $(288, 288, 0)$ \\
+\midrule
+\path{grande_porte_denso} & $1691$ / $1155$ & \path{optimal} & $1{,}0323$ & $0{,}00$ & $0{,}509172$ & $(480, 472, 311)$ \\
+\path{grande_porte_otimo} & $1891$ / $1568$ & \path{optimal} & $5{,}5634$ & $0{,}00$ & $0{,}817481$ & $(584, 520, 425)$ \\
+\path{grande_porte_subotimo_tempo} & $1904$ / $1751$ & \path{timelimit} & $5{,}0001$ & $9{,}39$ & $0{,}583800$ & $(540, 464, 226)$ \\
+\path{grande_porte_acima_licenca} & $2172$ / $828$ & \path{optimal} & $0{,}1102$ & $0{,}00$ & $0{,}729006$ & $(768, 304, 128)$ \\
+\midrule
+\path{inviavel_capacidade_sram} & $165$ / $253$ & \path{infeasible} & $0{,}0014$ & --- & --- & --- \\
+\path{inviavel_segregacao_categorias} & $176$ / $203$ & \path{infeasible} & $0{,}0028$ & --- & --- & --- \\
+\path{inviavel_limite_pools} & $301$ / $503$ & \path{infeasible} & $0{,}0053$ & --- & --- & --- \\
+\path{inviavel_indivisibilidade_pool} & $36$ / $61$ & \path{infeasible} & $0{,}0006$ & --- & --- & --- \\
+\path{inviavel_bloco_maior_que_regiao} & $128$ / $172$ & \path{infeasible} & $0{,}0054$ & --- & --- & --- \\
+\path{inviavel_duracao_horizonte} & --- & \path{INVALID_INSTANCE} & --- & --- & --- & --- \\
+\path{inviavel_sem_pool_compativel} & --- & \path{INVALID_INSTANCE} & --- & --- & --- & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+O SCIP obteve exatamente os mesmos valores ótimos de função objetivo e dos critérios $(R, M, F)$ em todas as instâncias de pequeno e médio porte, bem como em \path{grande_porte_denso}, \path{grande_porte_otimo} e \path{grande_porte_acima_licenca}. Na instância \path{grande_porte_acima_licenca} ($2172$ variáveis e $828$ restrições), que excede o limite de $2000$ variáveis da versão usual de avaliação do Gurobi, o SCIP convergiu para o ótimo global em $0{,}1102\text{ s}$ sem exigir qualquer configuração de licenciamento externo. Em contrapartida, no cenário fortemente acoplado \path{grande_porte_subotimo_tempo} sob limite de $5\text{ s}$, o SCIP encerrou por limite de tempo (\path{timelimit}) com \path{gap} de $9{,}39\%$ e solução factível subótima ($0{,}583800$).
+
+\subsection{Comparativo de Desempenho}
+A comparação direta entre Gurobi e SCIP permite extrair conclusões fundamentais sobre otimalidade, escalabilidade, comportamento sob limite de tempo e diagnóstico de inviabilidade:
+
+\begin{enumerate}
+    \item \textbf{Consistência da formulação e coincidência de ótimos:} Em todas as sete instâncias viáveis em que ambos os solvers declararam otimalidade (\path{instancia_exemplo}, \path{viavel_reuso_temporal}, \path{viavel_tradeoff_ponderado}, \path{viavel_fronteira_capacidade}, \path{grande_porte_denso}, \path{grande_porte_otimo} e \path{grande_porte_acima_licenca}), tanto o valor da função objetivo quanto os três critérios individuais $(R, M, F)$ coincidiram integralmente entre Gurobi e SCIP, validando a equivalência algébrica das duas implementações.
+    \item \textbf{Velocidade de resolução (\textit{speedup}) e escalabilidade:} O Gurobi apresentou menor tempo de execução em todas as instâncias viáveis resolvidas por ambos. A razão de desempenho (\textit{speedup}) foi de $6{,}50\times$ em \path{instancia_exemplo}, $4{,}88\times$ em \path{grande_porte_acima_licenca} ($0{,}0226\text{ s}$ vs.\ $0{,}1102\text{ s}$), $5{,}37\times$ em \path{grande_porte_denso} ($0{,}19\text{ s}$ vs.\ $1{,}03\text{ s}$) e atingiu $11{,}60\times$ em \path{grande_porte_otimo} ($0{,}48\text{ s}$ vs.\ $5{,}56\text{ s}$). À medida que o horizonte $H$ e o número de operações simultâneas crescem, a árvore de \textit{Branch-and-Bound} sofre com simetrias temporais e combinatórias, nas quais o motor comercial do Gurobi converge de forma substancialmente mais rápida.
+    \item \textbf{Qualidade de solução sob limite de tempo e hierarquia de pesos:} Na instância \path{grande_porte_subotimo_tempo} ($1904$ variáveis e $1751$ restrições, limite de $5\text{ s}$), o Gurobi provou a otimalidade em $1{,}58\text{ s}$ com $(R, M, F) = (524, 468, 238)$ e objetivo $0{,}575705$, enquanto o SCIP atingiu o limite de $5{,}00\text{ s}$ (\path{gap} de $9{,}39\%$) com $(R, M, F) = (540, 464, 226)$ e objetivo $0{,}583800$. Nota-se que a solução subótima do SCIP possuía memória ocupada $M$ e fragmentação $F$ ligeiramente menores, porém exigiu $R = 540\text{ B}$ de capacidade regional reservada contra $R = 524\text{ B}$ do Gurobi. Esse resultado ilustra na prática a atuação dos pesos $(\lambda_R, \lambda_M, \lambda_F) = (0{,}6, 0{,}3, 0{,}1)$, em que a economia de capacidade de SRAM ativada ($R$) domina a função objetivo.
+    \item \textbf{Certificação de inviabilidade matemática e estrutural:} Os experimentos confirmaram cinco regimes distintos de inviabilidade no MILP, todos certificados em poucos milissegundos por ambos os solvers: (i) capacidade global de SRAM insuficiente para o pico temporal mínimo (\path{inviavel_capacidade_sram}); (ii) conflito espacial na segregação de criticidade, quando há $3$ categorias ativas para apenas $2$ regiões de SRAM (\path{inviavel_segregacao_categorias}); (iii) limite global de pools \path{max_pools} inferior ao número de categorias ativas (\path{inviavel_limite_pools}); (iv) indivisibilidade espacial de um pool entre regiões ($\sum_b z_{jb}\le 1$) combinada ao pico temporal pelo Princípio da Casa dos Pombos, exigindo $96\text{ B}$ contíguos onde cada região comporta apenas $64\text{ B}$, ainda que a SRAM total seja de $192\text{ B}$ (\path{inviavel_indivisibilidade_pool}); e (v) menor bloco compatível maior que a capacidade individual das regiões, $U_{jb}=0$ (\path{inviavel_bloco_maior_que_regiao}), além dos dois casos barrados preventivamente pela validação estrutural pré-solver (\path{inviavel_duracao_horizonte} e \path{inviavel_sem_pool_compativel}).
+\end{enumerate}
+
 \section{Método de Solução Alternativo}
+
+\subsection{Fundamentação Teórica}
+O BPP é um problema NP-difícil, de modo que a resolução exata pode se tornar custosa à medida que aumentam o número de operações, períodos, classes e regiões. Em cenários de sistemas embarcados, uma solução aproximada pode ser conveniente quando o tempo de resposta é mais relevante que a obtenção imediata de uma prova de otimalidade. Por esse motivo, será investigado um Algoritmo Genético como método alternativo, com o objetivo de produzir soluções factíveis em tempo computacional compatível com instâncias de maior porte.
+
+\subsection{Representação das soluções}
+\begin{pendingbox}\small\itshape [A ser desenvolvida. A representação deverá codificar as decisões relativas ao início das operações e, quando necessário, à escolha das classes e das regiões. A codificação será definida de modo a atender à demanda de cada operação e permitir a verificação das restrições de capacidade e de segregação entre categorias.]\end{pendingbox}
+
+\subsection{Estrutura do Algoritmo Genético}
+\begin{pendingbox}\small\itshape [A ser desenvolvida. Esta seção descreverá a população inicial, a função de aptidão, os mecanismos de seleção, cruzamento e mutação, o elitismo e o critério de parada. A função de aptidão deverá utilizar a mesma soma ponderada normalizada da Equação \eqref{eq:objetivo-ponderado}, além das penalizações necessárias para soluções inviáveis.]\end{pendingbox}
+
+\subsection{Tratamento da inviabilidade}
+\begin{pendingbox}\small\itshape [A ser desenvolvida. Serão descritos os mecanismos utilizados para impedir ou penalizar soluções que violem o atendimento da demanda, o horizonte de execução, a compatibilidade entre operação e classe, a capacidade das regiões de SRAM ou a segregação entre categorias.]\end{pendingbox}
+
+\subsection{Resultados Alcançados e Convergência}
+\begin{pendingbox}\small\itshape [A ser desenvolvida após a implementação. Serão analisados o tempo de execução, a evolução da melhor aptidão, a estabilidade entre diferentes execuções e a diferença entre a solução heurística e a melhor solução obtida pelos solvers ou pelos respectivos limites inferiores.]\end{pendingbox}
 
 \section{Conclusão}
 
+\subsection{Resumo das Contribuições}
+\begin{pendingbox}\small\itshape [A ser desenvolvida após a conclusão dos experimentos. A seção deverá sintetizar a formulação, as implementações, os resultados dos dois solvers e o desempenho do método alternativo, sem antecipar conclusões que ainda não tenham sido verificadas experimentalmente.]\end{pendingbox}
+
+\subsection{Avaliação dos Métodos Aplicados}
+\begin{pendingbox}\small\itshape [A ser desenvolvida. Serão discutidas as vantagens e limitações da solução exata e da meta-heurística, considerando a qualidade das soluções, o tempo de processamento, a escalabilidade e a capacidade de fornecer certificados de otimalidade.]\end{pendingbox}
+
+\subsection{Trabalhos Futuros}
+\begin{pendingbox}\small\itshape [Como extensões, poderão ser incorporadas relações de precedência, preempção, múltiplos recursos, restrições bidimensionais ou tridimensionais e custos energéticos associados às diferentes regiões de memória. Essas extensões não fazem parte do modelo principal deste relatório.]\end{pendingbox}
+
 % Referências Bibliográficas (Padrão IEEE)
-\bibliographystyle{ieeetr}
+\clearpage
 \begin{thebibliography}{99}
 
-\bibitem{ref1}
-SOBRENOME, Nome do autor. \emph{Título do livro ou artigo}. Local de publicação: Editora, Ano.
+\bibitem{buttazzo2011}
+G. C. Buttazzo, \emph{Hard Real-Time Computing Systems: Predictable Scheduling Algorithms and Applications}, 3rd ed. New York, NY, USA: Springer, 2011.
 
-\bibitem{ref2}
-SOBRENOME, Nome do autor. \emph{Título do artigo}. Nome da Revista, vol. X, p. XX-YY, Ano.
+\bibitem{pallister2014}
+J. Pallister, K. Eder, and S. J. Hollis, ``Optimizing the flash-RAM energy trade-off in deeply embedded systems,'' \emph{arXiv preprint arXiv:1406.0403}, Jun. 2014.
+
+\bibitem{scherer2024}
+M. Scherer \emph{et al.}, ``Deeploy: Enabling Energy-Efficient Deployment of Small Language Models on Heterogeneous Microcontrollers,'' \emph{IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems}, vol. 43, no. 11, pp. 4009--4020, Nov. 2024.
+
+\bibitem{burns2017}
+A. Burns and R. Davis, ``Mixed Criticality Systems - A Review,'' \emph{Department of Computer Science, University of York}, Tech. Rep., 2026.
+
+\bibitem{enunciado}
+SME 0110, ``Projeto de Otimização: O Problema do Empacotamento (Bin Packing),'' enunciado da disciplina, material didático fornecido para o projeto.
 
 \end{thebibliography}
 
