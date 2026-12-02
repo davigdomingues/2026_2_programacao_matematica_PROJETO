@@ -242,6 +242,84 @@ def avaliar_individuo(
 
 # Inspeção
 
+def construir_inspecao_solucao(
+    ind: Individuo,
+    instance: Instance,
+    parameters: dict[str, Any],
+    *,
+    decoder_temporal: Callable,
+    decoder_espacial: Callable,
+) -> dict[str, Any]:
+    """Extrai o mapa espacial e o cronograma temporal da solução em formato serializável."""
+    ocupacao, cronograma, blocks = decoder_temporal(ind, instance, parameters)
+    pools_na_regiao, cat_regiao, capac_restante, _ = decoder_espacial(ind, instance, parameters, blocks)
+
+    mapa_espacial: list[dict[str, Any]] = []
+    for b in instance.regions:
+        cap_total = int(instance.region_capacity[b])
+        usado = int(cap_total - capac_restante[b])
+        offset = 0
+        pools_regiao: list[dict[str, Any]] = []
+        for pool, n_j, mem in pools_na_regiao[b]:
+            pools_regiao.append(
+                {
+                    "pool": int(pool),
+                    "blocos": int(n_j),
+                    "block_size": int(instance.block_size[pool]),
+                    "bytes": int(mem),
+                    "offset_inicio": int(offset),
+                    "offset_fim": int(offset + mem - 1),
+                }
+            )
+            offset += mem
+        mapa_espacial.append(
+            {
+                "regiao": int(b),
+                "ativa": cat_regiao[b] is not None,
+                "categoria": cat_regiao[b],
+                "capacidade_total": cap_total,
+                "bytes_usados": usado,
+                "bytes_livres": int(capac_restante[b]),
+                "pools": pools_regiao,
+            }
+        )
+
+    cronograma_temporal: list[dict[str, Any]] = []
+    for j in instance.pools:
+        if blocks[j] == 0:
+            continue
+        ops_assoc = [int(op) for op in instance.operations if ind.pool_chromo[op] == j]
+        execucoes = [
+            {
+                "operacao": int(op),
+                "memoria": int(instance.memory[op]),
+                "inicio": int(ini),
+                "fim": int(fim - 1),
+            }
+            for op, ini, fim in sorted(cronograma[j], key=lambda item: (item[1], item[0]))
+        ]
+        cronograma_temporal.append(
+            {
+                "pool": int(j),
+                "block_size": int(instance.block_size[j]),
+                "pico_blocos": int(blocks[j]),
+                "operacoes_associadas": ops_assoc,
+                "ocupacao_por_periodo": [int(v) for v in ocupacao[j]],
+                "execucoes": execucoes,
+            }
+        )
+
+    return {
+        "factivel": bool(ind.factivel),
+        "fitness": float(ind.fitness) if ind.fitness is not None else None,
+        "R": float(ind.R) if ind.R is not None else None,
+        "M": float(ind.M) if ind.M is not None else None,
+        "F": float(ind.F) if ind.F is not None else None,
+        "mapa_espacial": mapa_espacial,
+        "cronograma_temporal": cronograma_temporal,
+    }
+
+
 def inspecionar_solucao(
     ind: Individuo,
     instance: Instance,
@@ -250,36 +328,37 @@ def inspecionar_solucao(
     decoder_temporal: Callable,
     decoder_espacial: Callable,
 ) -> None:
-    ocupacao, cronograma, blocks = decoder_temporal(ind, instance, parameters)
-    pools_na_regiao, cat_regiao, capac_restante, _ = decoder_espacial(ind, instance, parameters, blocks)
+    inspecao = construir_inspecao_solucao(
+        ind,
+        instance,
+        parameters,
+        decoder_temporal=decoder_temporal,
+        decoder_espacial=decoder_espacial,
+    )
     horizon = instance.horizon
 
-    print(f" **** INSPEÇÃO DA SOLUÇÃO (Viabilidade: {ind.factivel} | Obj: {ind.fitness:.6f}) *****")
-    print(f"Critérios:  R: {ind.R} | M: {ind.M} | F: {ind.F}\n")
+    print(f" **** INSPEÇÃO DA SOLUÇÃO (Viabilidade: {inspecao['factivel']} | Obj: {inspecao['fitness']:.6f}) *****")
+    print(f"Critérios:  R: {inspecao['R']} | M: {inspecao['M']} | F: {inspecao['F']}\n")
 
     print(" **** MAPA ESPACIAL (REGIOES DE SRAM) ****")
-    for b in instance.regions:
-        cap_total = instance.region_capacity[b]
-        usado = cap_total - capac_restante[b]
-        status = f"ATIVA [Categoria: {cat_regiao[b]}]" if cat_regiao[b] else "INATIVA"
-        print(f"Regiao {b} ({status}): {usado}/{cap_total} bytes")
-        offset = 0
-        for pool, n_j, mem in pools_na_regiao[b]:
+    for regiao in inspecao["mapa_espacial"]:
+        status = f"ATIVA [Categoria: {regiao['categoria']}]" if regiao["ativa"] else "INATIVA"
+        print(f"Regiao {regiao['regiao']} ({status}): {regiao['bytes_usados']}/{regiao['capacidade_total']} bytes")
+        for pool in regiao["pools"]:
             print(
-                f"  -> Pool {pool}: {n_j} blocos x {instance.block_size[pool]}B = {mem}B "
-                f"(offset {offset}..{offset + mem - 1})"
+                f"  -> Pool {pool['pool']}: {pool['blocos']} blocos x {pool['block_size']}B = {pool['bytes']}B "
+                f"(offset {pool['offset_inicio']}..{pool['offset_fim']})"
             )
-            offset += mem
 
     print("\n **** CRONOGRAMA TEMPORAL POR POOL ****")
-    for j in instance.pools:
-        if blocks[j] == 0:
-            continue
-        ops_assoc = [op for op in instance.operations if ind.pool_chromo[op] == j]
-        print(f"Pool {j} (bloco={instance.block_size[j]}B, pico={blocks[j]} blocos) | Ops associadas: {ops_assoc}")
-        print(f"  Ocupacao por periodo [0..{horizon-1}]: {ocupacao[j]}")
-        for op, ini, fim in sorted(cronograma[j], key=lambda item: (item[1], item[0])):
-            print(f"    Op {op} (s={instance.memory[op]}B): t in [{ini}, {fim - 1}]")
+    for item in inspecao["cronograma_temporal"]:
+        print(
+            f"Pool {item['pool']} (bloco={item['block_size']}B, pico={item['pico_blocos']} blocos) "
+            f"| Ops associadas: {item['operacoes_associadas']}"
+        )
+        print(f"  Ocupacao por periodo [0..{horizon-1}]: {item['ocupacao_por_periodo']}")
+        for ex in item["execucoes"]:
+            print(f"    Op {ex['operacao']} (s={ex['memoria']}B): t in [{ex['inicio']}, {ex['fim']}]")
 
 # Operadores genéticos
 

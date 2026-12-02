@@ -11,6 +11,7 @@ from .configuracao import resolver_configuracao
 from .funcoes_ag import (
     Individuo,
     avaliar_individuo,
+    construir_inspecao_solucao,
     inspecionar_solucao,
     validar_populacao,
 )
@@ -190,6 +191,8 @@ def run_genetic(
         if orcamento_cumprido is not None:
             print(f"Orçamento cumprido: {'sim' if orcamento_cumprido else 'não'}")
 
+    inspecao = construir_inspecao_solucao(best, instance, parameters, **decoders)
+
     # composição dos resultados
     result: dict[str, Any] = {
         "best_individuo": best,
@@ -212,6 +215,7 @@ def run_genetic(
         "motivo_encerramento": motivo_encerramento,
         "orcamento_cumprido": orcamento_cumprido,
         "descendentes_geracao_parcial": descendentes_geracao_parcial,
+        "inspecao": inspecao,
     }
 
     return result
