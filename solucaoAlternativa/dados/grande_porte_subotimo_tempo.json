@@ -1,0 +1,41 @@
+{
+  "horizon": 12,
+  "demand": [4, 5, 3, 4, 5, 3, 4, 4, 5, 3, 4, 3, 4, 3],
+  "duration": [4, 3, 5, 4, 3, 5, 4, 3, 4, 5, 3, 4, 3, 5],
+  "memory": [11, 15, 19, 23, 27, 13, 17, 21, 25, 29, 14, 18, 22, 26],
+  "operation_category": [
+    "comunicacao",
+    "comunicacao",
+    "comunicacao",
+    "comunicacao",
+    "comunicacao",
+    "critica",
+    "critica",
+    "critica",
+    "critica",
+    "critica",
+    "nao_critica",
+    "nao_critica",
+    "nao_critica",
+    "nao_critica"
+  ],
+  "block_size": [16, 20, 24, 28, 16, 20, 24, 32, 16, 20, 24, 28],
+  "region_capacity": [128, 120, 112, 108, 100, 96, 92, 88],
+  "category": [
+    "comunicacao",
+    "comunicacao",
+    "comunicacao",
+    "comunicacao",
+    "critica",
+    "critica",
+    "critica",
+    "critica",
+    "nao_critica",
+    "nao_critica",
+    "nao_critica",
+    "nao_critica"
+  ],
+  "weights": [0.6, 0.3, 0.1],
+  "max_pools": 8
+}
+
