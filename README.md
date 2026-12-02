@@ -2,12 +2,6 @@
 
 Este trabalho tem como objetivo aprofundar o conhecimento em otimização inteira, aplicando os conceitos teóricos na modelagem e na solução do Problema do Empacotamento (Bin Packing Problem - BPP) e suas variantes em contextos práticos e industriais.
 
-## Solução alternativa
-
-[a ser inserido]
-
-[a ser inserido]
-
 ## Solução exata
 
 O arquivo `solucaoExata/codigos/main.py` implementa a formulação descrita em `relatorio.tex`. A instância considera operações com demanda e duração, classes de memory pools e regiões de SRAM. O modelo decide a classe, o início das operações, a quantidade de blocos, a região de cada pool e as regiões utilizadas.
@@ -243,3 +237,131 @@ O diretório `solucaoExata/dados/` inclui cenários representativos de viabilida
   - `inviavel_bloco_maior_que_regiao.json`: inviabilidade provada pelos solvers quando o menor bloco compatível com uma operação excede a capacidade individual das regiões de SRAM ($U_{jb}=0$);
   - `inviavel_duracao_horizonte.json`: inviabilidade estrutural barrada na validação prévia (`Instance.validate()`) por duração $L_k > H$;
   - `inviavel_sem_pool_compativel.json`: inviabilidade estrutural barrada na validação prévia por ausência de pool candidato compatível em tamanho e categoria ($a_{kj}=0$).
+
+## Solução alternativa
+
+O arquivo `solucaoAlternativa/codigos/main.py` implementa uma meta-heurística baseada em Algoritmo Genético (AG) para resolver o mesmo problema de alocação temporal e espacial de *memory pools* em regiões de SRAM. A implementação utiliza exclusivamente a biblioteca padrão do Python 3.10+ (sem dependência de solvers externos ou licenças comerciais) e reutiliza os módulos `data_loader.py` e `model.py` da solução exata para leitura das instâncias, validação prévia e cálculo das constantes de normalização $(\overline{R}, \overline{M}, \overline{F})$, avaliando os indivíduos pela mesma função objetivo ponderada acrescida de penalização para soluções inviáveis.
+
+### Execução
+
+Os comandos abaixo devem ser executados a partir da raiz do projeto e consomem os mesmos arquivos de cenário disponíveis em `solucaoExata/dados/`, replicados em `solucaoAlternativa/dados/`:
+
+```bash
+python3 -m solucaoAlternativa.codigos.main
+python3 -m solucaoAlternativa.codigos.main --instance solucaoAlternativa/dados/instancia_exemplo.json --seed 42
+python3 -m solucaoAlternativa.codigos.main --instance solucaoAlternativa/dados/grande_porte_subotimo_tempo.json --time-limit 5
+python3 -m solucaoAlternativa.codigos.main --all --time-limit 8
+python3 -m solucaoAlternativa.codigos.main --output solucaoAlternativa/resultados/minha_execucao_ag.json
+```
+
+Alternativamente, estando dentro de `solucaoAlternativa`, utilize:
+
+```bash
+python3 -m codigos.main --instance /dados/instancia_exemplo.json
+```
+
+Também é possível executar o arquivo diretamente a partir da raiz do projeto:
+
+```bash
+python3 solucaoAlternativa/codigos/main.py --instance solucaoAlternativa/dados/instancia_exemplo.json
+```
+
+### Exemplo de saída
+
+Para a instância `solucaoAlternativa/dados/instancia_exemplo.json`, a execução:
+
+```bash
+python3 -m solucaoAlternativa.codigos.main --instance solucaoAlternativa/dados/instancia_exemplo.json --seed 42
+```
+
+grava os arquivos de saída em `solucaoAlternativa/resultados/` (por padrão, `resultados_ag.json` e `resultados_ag.txt`, ou `resultado_ag_<instancia>.json` e `.txt` no modo `--all`). Um resumo representativo da saída é:
+
+```text
+ALGORITMO GENÉTICO <PLACEHOLDER>
+------------------
+status: FEASIBLE
+runtime: 0.067
+seed: 42
+pop_size: 667
+tol: 0,067
+generations_tol: 67
+crossover_rate: 0.67
+mutation_rate: 0.067
+elite_perc: 0,335
+worst_perc: 0,1675
+generations: 677
+crossovers: 667
+mutations: 6767
+gap: 0.067
+objective: 0.7349462365591397
+R: 288.0
+M: 112.0
+F: 68.0
+```
+
+Por se tratar de uma meta-heurística estocástica que opera exclusivamente sobre soluções primais discretas, os arquivos JSON e TXT da solução alternativa incluem hiperparâmetros da execução (`seed`, `pop_size`, `tol`, `generations_tol`, `crossover_rate`, `mutation_rate`, `elite_perc` e `worst_perc`), contadores da busca evolutiva (`generations`, `crossovers` e `mutations`) e métricas de resultado (`runtime`, `gap`, `objective`, `R`, `M` e `F`). Os valores de parâmetros, contadores, `runtime` e `gap` acima são ilustrativos e variam conforme a configuração da rodada e o hardware utilizado.
+
+### Organização do código
+
+A arquitetura espelha a modularização da solução exata, separando interface de linha de comando, motor evolutivo e persistência de resultados:
+
+- `solucaoAlternativa/codigos/main.py`: leitura dos argumentos de execução (`--instance`, `--time-limit`, `--seed`, `--all`, `--output`) e coordenação das execuções;
+- `solucaoAlternativa/codigos/geneticAlg.py`: codificação multicromossômica, decodificador determinístico com heurística *First-Fit*, função de aptidão com penalidade, operadores genéticos e ciclo geracional;
+- `solucaoAlternativa/codigos/output.py`: formatação e gravação dos resultados e da curva de convergência em JSON e TXT;
+- `solucaoAlternativa/resultados/`: diretório padrão onde são salvos os relatórios gerados pelo AG;
+- `solucaoAlternativa/codigos/data_loader.py` e `solucaoAlternativas/codigos/model.py`: replicações das implementações da solução exata para leitura do JSON, validação estrutural (`Instance.validate()`) e obtenção dos parâmetros derivados.
+
+### Documentação técnica do Algoritmo Genético
+
+#### Fluxo da execução
+
+1. `main.py` interpreta os parâmetros de execução, a semente aleatória (`--seed`) e o limite de tempo (`--time-limit`).
+2. `data_loader.py` lê o arquivo JSON selecionado e constrói a instância `Instance`.
+3. `Instance.validate()` aplica as verificações estruturais prévias (dimensões, horizonte, pesos e compatibilidade).
+4. `model_parameters()` calcula os parâmetros derivados e os fatores de normalização $(\overline{R}, \overline{M}, \overline{F})$.
+5. `geneticAlg.py` gera aleatoriamente a população inicial respeitando o domínio de cada cromossomo.
+6. A cada geração, o decodificador transforma cada indivíduo em uma alocação temporal e espacial, calculando o valor de aptidão (*fitness*), e o ciclo evolutivo aplica seleção, cruzamento, mutação e preservação de elite e diversidade até atingir um critério de parada.
+7. `output.py` grava a melhor solução encontrada, as métricas $(R, M, F)$, os tempos e o histórico geracional em JSON e TXT.
+
+#### Representação cromossômica e decodificação
+
+Cada indivíduo é codificado indiretamente por três cromossomos complementares:
+
+- `pool_chromo`: vetor $\mathbf{p} = (p_1, \ldots, p_{|K|})$ em que cada gene $p_k$ seleciona um pool candidato compatível em tamanho, $c_{p_k} \geq s_k$, e categoria, $g(p_k) = g_{\mathrm{op}}(k)$, para o tipo de operação $k$;
+- `ops_order_chromo`: permutação com repetição de comprimento $\sum_{k \in K} Q_k$, contendo $Q_k$ ocorrências de cada tipo $k$ e definindo a ordem de inserção das execuções no horizonte;
+- `pool_order_chromo`: permutação dos índices de pools candidatos, definindo a ordem de prioridade para empacotamento nas regiões de SRAM.
+
+A decodificação em uma solução completa ocorre em duas etapas determinísticas:
+
+1. **Escalonamento temporal:** percorrendo `ops_order_chromo`, cada execução é alocada no instante admissível $t \in \{0, \ldots, H - L_k\}$ que minimiza o aumento do pico de uso simultâneo no pool selecionado (desempatando pelo instante mais cedo). A quantidade de blocos $n_j$ de cada pool resulta diretamente do pico máximo de ocupação ao longo do horizonte $P = \{0, \ldots, H-1\}$.
+2. **Empacotamento espacial (*First-Fit*):** os pools ativos, com $n_j > 0$, são processados na ordem definida por `pool_order_chromo` e instalados integralmente na primeira região de SRAM com capacidade residual suficiente, $C_b^{\mathrm{res}} \geq c_j n_j$, que esteja vazia ou ocupada exclusivamente por pools da mesma categoria $g(j)$.
+
+#### Operadores genéticos e controle de diversidade
+
+- **População inicial:** gerada aleatoriamente sob semente fixa para reprodutibilidade experimental, sorteando genes compatíveis em `pool_chromo` e embaralhando as sequências de `ops_order_chromo` e `pool_order_chromo`.
+- **Seleção:** seleção por torneio entre subconjuntos aleatórios da população, priorizando indivíduos de menor aptidão.
+- **Cruzamento (*crossover*):** *Cruzamento Uniforme* em `pool_chromo` (preservando a compatibilidade $p_k \in J_k$ por construção) e *Order Crossover* (`OX1`) em `pool_order_chromo`, acompanhado de sua adaptação para permutações com repetição em `ops_order_chromo`.
+- **Mutação:** reatribuição ou consolidação de pools compatíveis em `pool_chromo`, combinada aos operadores de troca (*swap*) e inversão (*inversion*) nas permutações de operações e pools.
+- **Elitismo e manutenção de diversidade:** uma parcela fixa dos melhores indivíduos é copiada diretamente para a geração seguinte para manter boas combinações genéticas ativas no conjunto reprodutivo (enquanto a melhor solução global é armazenada separadamente). Em complemento, uma fração reduzida dos piores indivíduos também é preservada para manter variabilidade genética e mitigar a convergência prematura em ótimos locais.
+- **Critérios de parada:** atingimento do limite máximo de tempo (`--time-limit`), conclusão do número máximo de gerações ou estagnação da melhor aptidão por um número consecutivo de gerações sem melhoria.
+
+#### Função de aptidão e tratamento de inviabilidade
+
+O atendimento integral das demandas, o respeito ao horizonte $H$, a compatibilidade operação-pool, a indivisibilidade espacial dos pools e a segregação entre categorias distintas são garantidos por construção pelo decodificador *First-Fit*.
+
+Quando algum pool ativo não cabe em nenhuma região compatível (gerando déficit de memória $\Delta_{\text{mem}} > 0$) ou quando o número de pools instalados ultrapassa `max_pools` ($\Delta_{\text{pools}} > 0$), o indivíduo permanece na população com penalidade composta:
+
+$$
+\text{Fitness}(\mathbf{p}, \boldsymbol{\pi}_{\text{op}}, \boldsymbol{\pi}_{\text{pool}}) =
+\lambda_R\frac{R}{\overline R} +
+\lambda_M\frac{M}{\overline M} +
+\lambda_F\frac{F}{\overline F} +
+\Phi,
+\qquad
+\Phi = \Phi_{\text{base}} + w_{\text{mem}}\frac{\Delta_{\text{mem}}}{\overline M} + w_{\text{pool}}\Delta_{\text{pools}},
+$$
+
+em que $\Phi = 0$ para soluções factíveis e $\Phi_{\text{base}} > 1{,}0$ garante que qualquer solução válida (cujo custo normalizado pertence a $[0, 1]$) possua aptidão estritamente melhor que qualquer solução inviável, enquanto os pesos $w_{\text{mem}}$ e $w_{\text{pool}}$ orientam a evolução em direção à região factível.
+
+
+
