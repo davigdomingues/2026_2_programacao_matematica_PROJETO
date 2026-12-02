@@ -242,22 +242,27 @@ O diretório `solucaoExata/dados/` inclui cenários representativos de viabilida
 
 O arquivo `solucaoAlternativa/codigos/main.py` implementa uma meta-heurística baseada em Algoritmo Genético (AG) para resolver o mesmo problema de alocação temporal e espacial de *memory pools* em regiões de SRAM. A implementação utiliza exclusivamente a biblioteca padrão do Python 3.10+ (sem dependência de solvers externos ou licenças comerciais) e reutiliza os módulos `data_loader.py` e `model.py` da solução exata para leitura das instâncias, validação prévia e cálculo das constantes de normalização $(\overline{R}, \overline{M}, \overline{F})$, avaliando os indivíduos pela mesma função objetivo ponderada acrescida de penalização para soluções inviáveis.
 
-### Execução
+### Execução (Solução alternativa)
 
 Os comandos abaixo devem ser executados a partir da raiz do projeto e consomem os mesmos arquivos de cenário disponíveis em `solucaoExata/dados/`, replicados em `solucaoAlternativa/dados/`:
 
 ```bash
 python3 -m solucaoAlternativa.codigos.main
 python3 -m solucaoAlternativa.codigos.main --instance solucaoAlternativa/dados/instancia_exemplo.json --seed 42
+python3 -m solucaoAlternativa.codigos.main --config solucaoAlternativa/configuracoes/baseline.json --max-evaluations 3000
 python3 -m solucaoAlternativa.codigos.main --instance solucaoAlternativa/dados/grande_porte_subotimo_tempo.json --time-limit 5
 python3 -m solucaoAlternativa.codigos.main --all --time-limit 8
 python3 -m solucaoAlternativa.codigos.main --output solucaoAlternativa/resultados/minha_execucao_ag.json
+python3 -m solucaoAlternativa.codigos.main --verbose
 ```
+
+Por padrão, o terminal exibe apenas a confirmação com os caminhos dos arquivos salvos (como na solução exata); utilize `--verbose` quando desejar imprimir também o resumo detalhado da execução no terminal.
 
 Alternativamente, estando dentro de `solucaoAlternativa`, utilize:
 
 ```bash
 python3 -m codigos.main --instance /dados/instancia_exemplo.json
+python3 -m codigos.main --instance dados/instancia_exemplo.json
 ```
 
 Também é possível executar o arquivo diretamente a partir da raiz do projeto:
@@ -266,7 +271,7 @@ Também é possível executar o arquivo diretamente a partir da raiz do projeto:
 python3 solucaoAlternativa/codigos/main.py --instance solucaoAlternativa/dados/instancia_exemplo.json
 ```
 
-### Exemplo de saída
+### Exemplo de saída (Solução alternativa)
 
 Para a instância `solucaoAlternativa/dados/instancia_exemplo.json`, a execução:
 
@@ -275,12 +280,18 @@ python3 -m solucaoAlternativa.codigos.main --instance solucaoAlternativa/dados/i
 ```
 
 grava os arquivos de saída em `solucaoAlternativa/resultados/` (por padrão, `resultados_ag.json` e `resultados_ag.txt`, ou `resultado_ag_<instancia>.json` e `.txt` no modo `--all`). Um resumo representativo da saída é:
+grava os arquivos de saída em `solucaoAlternativa/resultados/` (por padrão, `resultados_ag.json` e `resultados_ag.txt`, ou `resultado_ag_<instancia>.json` e `.txt` no modo `--all`). Um trecho representativo do arquivo TXT gerado é:
 
 ```text
 ALGORITMO GENÉTICO <PLACEHOLDER>
+ALGORITMO GENÉTICO
 ------------------
+configuracao_nome: A-S10
 status: FEASIBLE
 runtime: 0.067
+motivo_encerramento: estagnacao
+runtime: 2.4218302090012003
+tempo_convergencia: 0.000882041989825666
 seed: 42
 pop_size: 667
 tol: 0,067
@@ -294,34 +305,83 @@ crossovers: 667
 mutations: 6767
 gap: 0.067
 objective: 0.7349462365591397
+pop_size: 100
+tol_melhora: 1e-06
+max_sem_melhora: 1000
+crossover_rate: 0.7
+mutation_rate: 0.5
+elite_perc: 0.01
+worst_perc: 0.1
+generations: 1000
+crossovers: 31498
+mutations: 44452
+avaliacoes_efetivas: 75666
+objective: 0.7349462365591398
 R: 288.0
 M: 112.0
 F: 68.0
+
+MAPA ESPACIAL (REGIOES DE SRAM)
+-------------------------------
+Regiao 0 (ATIVA [Categoria: comunicacao]): 16/128 bytes
+  -> Pool 1: 1 blocos x 16B = 16B (offset 0..15)
+Regiao 1 (ATIVA [Categoria: critica]): 32/96 bytes
+  -> Pool 6: 1 blocos x 32B = 32B (offset 0..31)
+Regiao 2 (ATIVA [Categoria: nao_critica]): 64/64 bytes
+  -> Pool 11: 1 blocos x 64B = 64B (offset 0..63)
+
+CRONOGRAMA TEMPORAL POR POOL
+----------------------------
+Pool 1 (bloco=16B, pico=1 blocos) | Ops associadas: [0, 2]
+  Ocupacao por periodo [0..7]: [1, 1, 1, 1, 1, 1, 1, 1]
+    Op 0 (s=12B): t in [0, 1]
+    Op 2 (s=7B): t in [2, 2]
+    Op 0 (s=12B): t in [3, 4]
+    Op 0 (s=12B): t in [5, 6]
+    Op 2 (s=7B): t in [7, 7]
+Pool 6 (bloco=32B, pico=1 blocos) | Ops associadas: [1]
+  Ocupacao por periodo [0..7]: [1, 1, 1, 1, 1, 1, 0, 0]
+    Op 1 (s=25B): t in [0, 2]
+    Op 1 (s=25B): t in [3, 5]
+Pool 11 (bloco=64B, pico=1 blocos) | Ops associadas: [3]
+  Ocupacao por periodo [0..7]: [1, 1, 0, 0, 0, 0, 0, 0]
+    Op 3 (s=40B): t in [0, 1]
+
+CONCLUSOES
+==========
+Solucao factivel encontrada pelo Algoritmo Genetico.
+Valor da funcao objetivo: 0.734946.
+Encerramento: parada antecipada na geracao 1000 (1000 geracoes sem melhora > 1e-06).
+Analise de capacidade (R e M): reservou R=288.0 B de 288 B disponiveis (100.0% da SRAM total) e ocupou M=112.0 B em pools (38.9% da capacidade ativada).
+Analise de fragmentacao (F): F=68.0 B acumulados em 8 execucoes (media de 8.50 B por execucao).
+Eficiencia de reutilizacao temporal: 140 B de demanda bruta acumulada atendidos com M=112.0 B de pools fisicos (fator de reuso temporal de 1.25x no horizonte H=8).
 ```
 
-Por se tratar de uma meta-heurística estocástica que opera exclusivamente sobre soluções primais discretas, os arquivos JSON e TXT da solução alternativa incluem hiperparâmetros da execução (`seed`, `pop_size`, `tol`, `generations_tol`, `crossover_rate`, `mutation_rate`, `elite_perc` e `worst_perc`), contadores da busca evolutiva (`generations`, `crossovers` e `mutations`) e métricas de resultado (`runtime`, `gap`, `objective`, `R`, `M` e `F`). Os valores de parâmetros, contadores, `runtime` e `gap` acima são ilustrativos e variam conforme a configuração da rodada e o hardware utilizado.
+Os arquivos gerados registram hiperparâmetros da execução (`configuracao_nome`, `seed`, `pop_size`, `tol_melhora`, `max_sem_melhora`, `crossover_rate`, `mutation_rate`, `elite_perc` e `worst_perc`), contadores da busca evolutiva (`generations`, `crossovers`, `mutations` e `avaliacoes_efetivas`) e métricas de resultado (`status`, `motivo_encerramento`, `runtime`, `tempo_convergencia`, `objective`, `R`, `M` e `F`), além do mapa espacial e do cronograma temporal por pool. Para facilitar a leitura direta, o arquivo TXT filtra redundâncias e campos opcionais `None`, incluindo a seção `CONCLUSOES` com análise de capacidade, fragmentação, reuso temporal e diagnóstico de inviabilidade (ou `INVALID_INSTANCE` na validação prévia). Já o arquivo JSON preserva a estrutura completa para processamento posterior, incluindo `configuracao`, `cromossomos`, `mapa_espacial`, `cronograma_temporal` e `historico_fitness`. Os valores de `runtime` e `tempo_convergencia` acima variam conforme a configuração da rodada e o hardware utilizado.
 
-### Organização do código
+### Organização do código (Solução alternativa)
 
-A arquitetura espelha a modularização da solução exata, separando interface de linha de comando, motor evolutivo e persistência de resultados:
+A arquitetura espelha a modularização da solução exata, separando interface de linha de comando, configuração, motor evolutivo e persistência de resultados:
 
-- `solucaoAlternativa/codigos/main.py`: leitura dos argumentos de execução (`--instance`, `--time-limit`, `--seed`, `--all`, `--output`) e coordenação das execuções;
-- `solucaoAlternativa/codigos/geneticAlg.py`: codificação multicromossômica, decodificador determinístico com heurística *First-Fit*, função de aptidão com penalidade, operadores genéticos e ciclo geracional;
-- `solucaoAlternativa/codigos/output.py`: formatação e gravação dos resultados e da curva de convergência em JSON e TXT;
+- `solucaoAlternativa/codigos/main.py`: leitura dos argumentos de execução (`--instance`, `--config`, `--time-limit`, `--max-evaluations`, `--seed`, `--all`, `--output`, `--verbose`) e coordenação das execuções;
+- `solucaoAlternativa/codigos/configuracao.py`: carregamento e validação dos arquivos JSON de configuração em `solucaoAlternativa/configuracoes/`;
+- `solucaoAlternativa/codigos/funcoes_ag.py`: representação multicromossômica, decodificadores temporal e espacial (*First-Fit*), função de aptidão com penalidade, inspeção estruturada e operadores genéticos;
+- `solucaoAlternativa/codigos/geneticAlg.py`: orquestração do ciclo geracional e controle dos critérios de parada;
+- `solucaoAlternativa/codigos/output.py`: persistência estruturada em JSON e TXT com mapa espacial, cronograma temporal, conclusões e histórico de aptidão (`historico_fitness`);
 - `solucaoAlternativa/resultados/`: diretório padrão onde são salvos os relatórios gerados pelo AG;
-- `solucaoAlternativa/codigos/data_loader.py` e `solucaoAlternativas/codigos/model.py`: replicações das implementações da solução exata para leitura do JSON, validação estrutural (`Instance.validate()`) e obtenção dos parâmetros derivados.
+- `solucaoAlternativa/codigos/data_loader.py` e `solucaoAlternativa/codigos/model.py`: replicações das implementações da solução exata para leitura do JSON, validação estrutural (`Instance.validate()`) e obtenção dos parâmetros derivados.
 
 ### Documentação técnica do Algoritmo Genético
 
-#### Fluxo da execução
+#### Fluxo da execução (AG)
 
-1. `main.py` interpreta os parâmetros de execução, a semente aleatória (`--seed`) e o limite de tempo (`--time-limit`).
+1. `main.py` interpreta os parâmetros de execução (`--instance`, `--config`, `--seed`, `--time-limit`, `--max-evaluations`, `--output`, `--all` e `--verbose`).
 2. `data_loader.py` lê o arquivo JSON selecionado e constrói a instância `Instance`.
 3. `Instance.validate()` aplica as verificações estruturais prévias (dimensões, horizonte, pesos e compatibilidade).
 4. `model_parameters()` calcula os parâmetros derivados e os fatores de normalização $(\overline{R}, \overline{M}, \overline{F})$.
 5. `geneticAlg.py` gera aleatoriamente a população inicial respeitando o domínio de cada cromossomo.
 6. A cada geração, o decodificador transforma cada indivíduo em uma alocação temporal e espacial, calculando o valor de aptidão (*fitness*), e o ciclo evolutivo aplica seleção, cruzamento, mutação e preservação de elite e diversidade até atingir um critério de parada.
-7. `output.py` grava a melhor solução encontrada, as métricas $(R, M, F)$, os tempos e o histórico geracional em JSON e TXT.
+7. `output.py` grava a melhor solução encontrada, as métricas $(R, M, F)$, os tempos, o mapa espacial, o cronograma temporal, as conclusões e (no JSON) os cromossomos e o histórico geracional (`historico_fitness`).
 
 #### Representação cromossômica e decodificação
 
@@ -344,6 +404,7 @@ A decodificação em uma solução completa ocorre em duas etapas determinístic
 - **Mutação:** reatribuição ou consolidação de pools compatíveis em `pool_chromo`, combinada aos operadores de troca (*swap*) e inversão (*inversion*) nas permutações de operações e pools.
 - **Elitismo e manutenção de diversidade:** uma parcela fixa dos melhores indivíduos é copiada diretamente para a geração seguinte para manter boas combinações genéticas ativas no conjunto reprodutivo (enquanto a melhor solução global é armazenada separadamente). Em complemento, uma fração reduzida dos piores indivíduos também é preservada para manter variabilidade genética e mitigar a convergência prematura em ótimos locais.
 - **Critérios de parada:** atingimento do limite máximo de tempo (`--time-limit`), conclusão do número máximo de gerações ou estagnação da melhor aptidão por um número consecutivo de gerações sem melhoria.
+- **Critérios de parada:** atingimento do limite máximo de tempo (`--time-limit`), do limite de avaliações efetivas (`--max-evaluations`), conclusão do número máximo de gerações ou estagnação da melhor aptidão por um número consecutivo de gerações sem melhoria.
 
 #### Função de aptidão e tratamento de inviabilidade
 
@@ -362,6 +423,3 @@ $$
 $$
 
 em que $\Phi = 0$ para soluções factíveis e $\Phi_{\text{base}} > 1{,}0$ garante que qualquer solução válida (cujo custo normalizado pertence a $[0, 1]$) possua aptidão estritamente melhor que qualquer solução inviável, enquanto os pesos $w_{\text{mem}}$ e $w_{\text{pool}}$ orientam a evolução em direção à região factível.
-
-
-
