@@ -1,5 +1,7 @@
 """Compara duas configurações do AG por avaliações efetivas."""
 
+from __future__ import annotations
+
 import sys
 from collections import Counter
 from itertools import product
@@ -181,7 +183,7 @@ def buscar(instancia, configuracao, funcoes, semente):
 
 def numero(valor, casas=6):
     if valor is None:
-        return "—"
+        return "-"
     return f"{round(valor, casas) + 0.0:.{casas}f}"
 
 
@@ -202,9 +204,9 @@ def resumir_instancia(buscas, otimo):
     gap = None if objetivo_medio is None or otimo in (None, 0) else 100 * (objetivo_medio - otimo) / otimo
     return {
         "Melhor objetivo": numero(melhor[3] if melhor else None),
-        "R (melhor)": str(melhor[0]) if melhor else "—",
-        "M (melhor)": str(melhor[1]) if melhor else "—",
-        "F (melhor)": str(melhor[2]) if melhor else "—",
+        "R (melhor)": str(melhor[0]) if melhor else "-",
+        "M (melhor)": str(melhor[1]) if melhor else "-",
+        "F (melhor)": str(melhor[2]) if melhor else "-",
         "Objetivo médio": numero(objetivo_medio),
         "DP amostral do objetivo": numero(desvio(objetivos)),
         "Gap da média (%)": numero(gap, 3),
@@ -308,7 +310,7 @@ def main():
             titulo = f"ótimo {numero(otimo)}"
         else:
             titulo = "ótimo desconhecido"
-        print(f"\n{nome} · {titulo}")
+        print(f"\n{nome} | {titulo}")
         colunas = [
             resumir_instancia(buscas[nome][i], otimo) | diagnosticos(
                 buscas[nome][i],
@@ -331,7 +333,7 @@ def main():
                 for b in grupo if not b.completa
             )
             if detalhes:
-                print(f"{nomes[i]} · " + " | ".join(f"{n}× {texto}" for texto, n in detalhes.items()))
+                print(f"{nomes[i]} | " + " | ".join(f"{n}x {texto}" for texto, n in detalhes.items()))
 
     viaveis = [nome for nome in buscas if nome in OTIMOS]
     colunas = []
@@ -342,7 +344,7 @@ def main():
             sum(total_erros(erros[nome][i], nome in erros_leitura) for nome in viaveis),
             len(SEMENTES) * sum(nome in rejeicoes for nome in viaveis),
         ))
-    print("\nSíntese geral · instâncias comprovadamente viáveis")
+    print("\nSíntese geral | instâncias comprovadamente viáveis")
     tabela(nomes, colunas)
     print(f"Métricas sob {ORCAMENTO} avaliações. Validação externa do melhor factível retornado em cada busca.")
     return 0

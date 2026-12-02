@@ -1,5 +1,7 @@
 """Etapa 5B: compara as oito configurações sem repetir o baseline."""
 
+from __future__ import annotations
+
 import csv
 import sys
 from collections import Counter
@@ -149,7 +151,7 @@ def apresentar_tabelas(nomes, buscas, erros, rejeicoes, erros_leitura, rejeitada
             titulo = "ATENÇÃO: entrada estruturalmente inviável foi aceita"
         else:
             titulo = f"ótimo {otimo:.12g}" if otimo is not None else "ótimo desconhecido"
-        print(f"\n{nome} — {titulo}")
+        print(f"\n{nome} - {titulo}")
         linhas = []
         for i, rotulo in enumerate(CONFIGS):
             r = comp.resumir_instancia(buscas[nome, i], otimo)
@@ -166,8 +168,8 @@ def apresentar_tabelas(nomes, buscas, erros, rejeicoes, erros_leitura, rejeitada
         for i in range(len(CONFIGS)):
             detalhes(nome, i)
 
-    for titulo, conjunto in [("Síntese geral — instâncias viáveis", set(comp.OTIMOS)),
-                             ("Síntese — três instâncias difíceis", DIFICEIS)]:
+    for titulo, conjunto in [("Síntese geral - instâncias viáveis", set(comp.OTIMOS)),
+                             ("Síntese - três instâncias difíceis", DIFICEIS)]:
         casos = [nome for nome in nomes if nome in conjunto]
         print(f"\n{titulo} ({len(casos)} casos, {len(casos) * len(SEMENTES)} buscas previstas por configuração)")
         linhas = []
@@ -255,7 +257,7 @@ def main():
                     restante = decorrido / processadas * (total - processadas)
                     texto = (f"{processadas / total:.1%} ({processadas}/{total}) | "
                              f"Decorrido {decorrido:.1f} s | Restante ~{restante:.1f} s | "
-                             f"{nome} · {rotulo} · seed {seed}")
+                             f"{nome} | {rotulo} | seed {seed}")
                     largura = max(largura, len(texto))
                     print("\r" + texto.ljust(largura), end="", flush=True)
     except KeyboardInterrupt:
