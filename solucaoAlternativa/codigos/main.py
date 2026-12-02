@@ -1,76 +1,66 @@
-"""CLI da solucao alternativa para a variante de bin packing.
-
-O modulo pode ser executado como pacote, com ``python -m`` a partir da raiz
-do projeto, ou diretamente como arquivo. Em ambos os casos, ele seleciona os
-backends, carrega a instancia JSON informada e grava JSON e TXT.
-"""
+"""Executa o AG para uma instância de alocação de pools em SRAM."""
 
 from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 try:
     # Quando chamado como modulo, os imports relativos preservam a estrutura do pacote.
+    from .configuracao import carregar_configuracao
     from .data_loader import load_instance
     from .geneticAlg import run_genetic
-    from .model import Instance
-    #from .output import save_results, save_text_results
 
 except ImportError:
     # Quando chamado como arquivo, a raiz do projeto entra no sys.path.
-    project_root = Path(__file__).resolve().parents[2]
+    project_root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(project_root))
-    from solucaoAlternativa.codigos.data_loader import load_instance
-    from solucaoAlternativa.codigos.model import Instance
-    #from solucaoAlternativa.codigos.output import save_results, save_text_results
+    from codigos.configuracao import carregar_configuracao
+    from codigos.data_loader import load_instance
+    from codigos.geneticAlg import run_genetic
 
-# Saida padrao fica fora de codigos, junto dos demais resultados do projeto.
-DEFAULT_OUTPUT = (
-    Path(__file__).resolve().parents[1] / "resultados" / "resultados_simulacoes.json"
-)
+
+RAIZ_PROJETO = Path(__file__).resolve().parents[1]
+
 
 def parse_arguments() -> argparse.Namespace:
-    """Le a instancia, o limite de tempo e o caminho de saida."""
+    """Lê a instância, a configuração e os controles de execução."""
     parser = argparse.ArgumentParser(description=__doc__)
-    # None deixa cada solver trabalhar ate concluir; um valor limita segundos.
     parser.add_argument("--time-limit", type=float, default=None)
     parser.add_argument(
         "--instance",
-        default=str(
-            Path(__file__).resolve().parents[1] / "dados" / "instancia_exemplo.json"
-        ),
+        default=RAIZ_PROJETO / "dados" / "instancia_exemplo.json",
         help="Arquivo JSON com os dados da instancia.",
     )
-    # O TXT e derivado automaticamente trocando a extensao deste caminho.
     parser.add_argument(
-        "--output",
-        default=str(DEFAULT_OUTPUT),
-        help="Arquivo JSON que recebera os resultados.",
+        "--config",
+        default=RAIZ_PROJETO / "configuracoes" / "baseline.json",
+        help="Arquivo JSON com a configuração do AG.",
     )
+    parser.add_argument("--max-evaluations", type=int, help="Limite de avaliações efetivas.")
+    parser.add_argument("--seed", type=int, default=42, help="Semente da execução.")
+    parser.add_argument("--output", help=argparse.SUPPRESS)
     return parser.parse_args()
 
 
 def main() -> None:
-    """Coordena uma execucao completa e grava os dois formatos de resultado."""
-    # Le a configuracao escolhida pelo usuario.
     args = parse_arguments()
-    # Os dados da instancia ficam fora do codigo e sao validados pelo carregador.
     instance = load_instance(args.instance)
     print(instance)
-    # Executa o algoritmo genético, coletando seus resultados.
-    '''results = run_genetic(
+    configuracao = carregar_configuracao(args.config)
+    controles = {}
+    if args.max_evaluations is not None and args.time_limit is None:
+        controles["max_sem_melhora"] = None
+
+    run_genetic(
         instance,
-        args.time_limit,
+        configuracao,
+        time_limit=args.time_limit,
+        max_evaluations=args.max_evaluations,
+        seed=args.seed,
+        **controles,
     )
-    # Persiste a mesma lista em formato estruturado e em formato legivel.
-    save_results(args.output, instance, results)
-    text_output = args.output.rsplit(".", 1)[0] + ".txt"
-    save_text_results(text_output, instance, results)
-    print(f"Resultados salvos em: {args.output} e {text_output}")'''
 
 
 if __name__ == "__main__":

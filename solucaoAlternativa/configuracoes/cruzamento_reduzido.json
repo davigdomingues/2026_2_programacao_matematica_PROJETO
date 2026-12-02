@@ -1,0 +1,40 @@
+{
+    "nome": "Cruzamento reduzido",
+    "pop_size": 100,
+    "representacao": {
+        "classes": "direta",
+        "temporal": "global",
+        "espacial": "ordem_pools"
+    },
+    "inicializacao": {
+        "metodo": "aleatoria"
+    },
+    "decodificacao": {
+        "temporal": "guloso",
+        "espacial": "first_fit"
+    },
+    "fitness": {
+        "penalizacao": "pools_exigidos"
+    },
+    "selecao": {
+        "metodo": "torneio",
+        "k": 3
+    },
+    "cruzamento": {
+        "metodo": "uniforme_ox",
+        "taxa": 0.5
+    },
+    "mutacao": {
+        "metodo": "simples",
+        "taxa": 0.5,
+        "classes": 0.5,
+        "temporal": 0.6,
+        "espacial": 0.5
+    },
+    "substituicao": {
+        "metodo": "elite_piores",
+        "taxa_elitismo": 0.01,
+        "taxa_piores": 0.1
+    },
+    "extras": {}
+}

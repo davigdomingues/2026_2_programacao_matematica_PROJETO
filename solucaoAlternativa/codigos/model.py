@@ -99,9 +99,9 @@ class Instance:
                     raise ValueError(
                         f"{field_name}[{index}] deve ser um inteiro."
                     )
-        # A demanda pode ser zero, mas nunca negativa.
-        if any(value < 0 for value in self.demand):
-            raise ValueError("As demandas devem ser nao negativas.")
+        # A demanda de cada tipo de operacao deve ser estritamente positiva.
+        if any(value <= 0 for value in self.demand):
+            raise ValueError("As demandas devem ser estritamente positivas.")
         # Uma operacao precisa ocupar pelo menos um periodo.
         if any(value <= 0 for value in self.duration):
             raise ValueError("As duracoes devem ser positivas.")
