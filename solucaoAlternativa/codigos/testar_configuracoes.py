@@ -1,6 +1,7 @@
 """Etapa 5B: compara as oito configurações sem repetir o baseline."""
 
 import csv
+import sys
 from collections import Counter
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta
@@ -10,9 +11,13 @@ from pathlib import Path
 from random import Random
 from time import perf_counter
 
-import comparar_ag as comp
+try:
+    from . import comparar_ag as comp
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from codigos import comparar_ag as comp
 
-RAIZ = Path(__file__).resolve().parent
+RAIZ = Path(__file__).resolve().parents[1]
 CONFIGS = [
     "baseline", "mutacao_baixa", "mutacao_alta", "cruzamento_reduzido",
     "sem_elitismo", "sem_piores", "explotativo", "exploratorio",

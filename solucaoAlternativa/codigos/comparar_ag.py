@@ -1,5 +1,6 @@
 """Compara duas configurações do AG por avaliações efetivas."""
 
+import sys
 from collections import Counter
 from itertools import product
 from math import isclose
@@ -8,12 +9,19 @@ from random import Random
 from statistics import mean, stdev
 from typing import NamedTuple
 
-from codigos.configuracao import carregar_configuracao, resolver_configuracao
-from codigos.data_loader import load_instance
-from codigos.geneticAlg import run_genetic
-from codigos.model import Instance, model_parameters
+try:
+    from .configuracao import carregar_configuracao, resolver_configuracao
+    from .data_loader import load_instance
+    from .geneticAlg import run_genetic
+    from .model import Instance, model_parameters
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from codigos.configuracao import carregar_configuracao, resolver_configuracao
+    from codigos.data_loader import load_instance
+    from codigos.geneticAlg import run_genetic
+    from codigos.model import Instance, model_parameters
 
-RAIZ = Path(__file__).resolve().parent
+RAIZ = Path(__file__).resolve().parents[1]
 
 CONFIG_A = RAIZ / "configuracoes" / "baseline.json"
 CONFIG_B = RAIZ / "configuracoes" / "sem_elitismo.json"
