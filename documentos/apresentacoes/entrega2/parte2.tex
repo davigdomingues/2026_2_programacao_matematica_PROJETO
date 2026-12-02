@@ -11,6 +11,7 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{array}
+\usepackage{tabularx}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 
@@ -112,7 +113,7 @@
                 \begin{itemize}
                     \item Meta-heurística populacional que articula seleção, cruzamento, mutação, elitismo e manutenção de diversidade.
                     \item Explora simultaneamente múltiplas regiões do espaço de busca, reduzindo o risco de aprisionamento em ótimos locais.
-                    \item Diferente de heurísticas gulosas puras (FFD/BFD isoladas), acopla decisões de \textbf{escolha de pool}, \textbf{escalonamento temporal} e \textbf{ordem de empacotamento}.
+                    \item Diferente de heurísticas gulosas puras (FFD/BFD isoladas), acopla decisões de {escolha de pool}, {escalonamento temporal} e {ordem de empacotamento}.
                     \item Escalável e livre de licenças comerciais ou bibliotecas externas (apenas biblioteca padrão do Python 3.9+).
                 \end{itemize}
             \end{block}
@@ -136,6 +137,8 @@
 \section{Arquitetura e Implementação (\texttt{solucaoAlternativa/})}
 
 \begin{frame}{Arquitetura Modular e Reuso do Núcleo Matemático}
+    \small
+    \setlength{\itemsep}{0.18em}
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \begin{block}{Núcleo Evolutivo (\texttt{solucaoAlternativa/codigos/})}
@@ -163,8 +166,8 @@
 \begin{frame}{Representação Cromossômica: Codificação em Três Vetores}
     Cada indivíduo (\texttt{Individuo}) codifica as decisões combinatórias em três cromossomos complementares:
     \vspace{0.2cm}
-    \begin{columns}[T]
-        \begin{column}{0.32\textwidth}
+    \begin{columns}[T,onlytextwidth]
+        \begin{column}{0.30\textwidth}
             \begin{block}{1. \texttt{pool\_chromo}}
                 \begin{itemize}
                     \item Vetor de tamanho $|K|$.
@@ -174,7 +177,7 @@
             \end{block}
         \end{column}
 
-        \begin{column}{0.33\textwidth}
+        \begin{column}{0.30\textwidth}
             \begin{block}{2. \texttt{ops\_order\_chromo}}
                 \begin{itemize}
                     \item Permutação com repetição (\textit{multiset}) de tamanho $\sum_{k \in K} Q_k$.
@@ -184,7 +187,7 @@
             \end{block}
         \end{column}
 
-        \begin{column}{0.32\textwidth}
+        \begin{column}{0.30\textwidth}
             \begin{block}{3. \texttt{pool\_order\_chromo}}
                 \begin{itemize}
                     \item Permutação completa dos $|J|$ \textit{pools} candidatos.
@@ -199,6 +202,7 @@
 \end{frame}
 
 \begin{frame}{Decodificador Construtivo em Duas Etapas (\texttt{decoder.py})}
+    \small
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \begin{block}{Etapa 1: Escalonamento Temporal (Menor Pico)}
@@ -270,8 +274,8 @@
             \toprule
             \textbf{Cromossomo} & \textbf{Cruzamento (Modo \texttt{categoria\_ox})} & \textbf{Mutação (Modo \texttt{consolidada})} \\
             \midrule
-            \texttt{pool\_chromo} & Alterna $50\%/50\%$ entre \textbf{bloco por categoria} (preserva consolidações) e cruzamento uniforme gene a gene ($a_{kj}=1$). & Reatribui operação $k$ com viés de $60\%$ para outro \textit{pool} compatível já ativo no indivíduo (reduz \textit{pools} instalados). \\
-            \texttt{ops\_order\_chromo} & \textit{Order Crossover} (\texttt{OX1}) adaptado para \textit{multiset} com contagem de cotas em $O(|K|)$ via vetor de demandas. & Troca (\textit{swap}) ou inversão estritamente \textbf{intra-categoria} (elimina movimentos neutros entre categorias distintas). \\
+            \texttt{pool\_chromo} & Alterna $50\%/50\%$ entre {bloco por categoria} (preserva consolidações) e cruzamento uniforme gene a gene ($a_{kj}=1$). & Reatribui operação $k$ com viés de $60\%$ para outro \textit{pool} compatível já ativo no indivíduo, reduzindo o total de \textit{pools} instalados. \\
+            \texttt{ops\_order\_chromo} & \textit{Order Crossover} (\texttt{OX1}) adaptado para \textit{multiset} com contagem de cotas em $O(|K|)$ via vetor de demandas. & Troca (\textit{swap}) ou inversão estritamente {intra-categoria}, o que elimina movimentos neutros entre categorias distintas. \\
             \texttt{pool\_order\_chromo} & \texttt{OX1} clássico com percurso circular modular sem alocação extra de fatias. & Troca (\textit{swap}) ou inversão de subsegmento na prioridade espacial dos \textit{pools}. \\
             \bottomrule
         \end{tabular}
@@ -287,13 +291,14 @@
 \end{frame}
 
 \begin{frame}{Parâmetros Padrão (\texttt{A-S10}) e Protocolo Experimental}
-    \begin{columns}[T]
-        \begin{column}{0.52\textwidth}
+    \begin{columns}[T,onlytextwidth]
+        \begin{column}{0.55\textwidth}
             \begin{table}
                 \centering
                 \scriptsize
-                \renewcommand{\arraystretch}{1.24}
-                \begin{tabular}{l l p{4.2cm}}
+                \setlength{\tabcolsep}{3pt}
+                \renewcommand{\arraystretch}{1.18}
+                \begin{tabular}{@{}l l p{3.1cm}@{}}
                     \toprule
                     \textbf{Parâmetro} & \textbf{Valor Padrão} & \textbf{Papel no Controle} \\
                     \midrule
@@ -315,7 +320,7 @@
                 \begin{itemize}
                     \item \textbf{Escopo:} $8$ configurações JSON $\times$ $15$ instâncias $\times$ $30$ sementes (\texttt{601} a \texttt{630}).
                     \item \textbf{Execuções:} $3\,120$ buscas executáveis nas $13$ instâncias aceitas + $480$ rejeições prévias nas $2$ estruturalmente inválidas.
-                    \item \textbf{Auditoria Externa:} \texttt{validar\_certificado} checa todas as restrições do MILP sobre toda solução factível retornada ($0$ falhas e $0$ erros em $133{,}5\text{ s}$ totais).
+                    \item \textbf{Auditoria Externa:} \texttt{validar\_certificado} checa todas as restrições do MILP sobre toda solução factível retornada (sem falhas ou erros em $133{,}5\text{ s}$ totais).
                 \end{itemize}
             \end{block}
         \end{column}
@@ -401,57 +406,92 @@
     \end{columns}
 \end{frame}
 
-\begin{frame}{Comparativo: AG (\texttt{A-S10}) vs. Solvers Exatos ($30$ sementes)}
+\begin{frame}{Comparativo: Tempos e Melhor Solução (AG vs. Solvers Exatos)}
+    \small
     \begin{table}
         \centering
         \scriptsize
-        \renewcommand{\arraystretch}{1.22}
-        \begin{tabular}{l c c c c c}
+        \setlength{\tabcolsep}{4pt}
+        \renewcommand{\arraystretch}{1.28}
+        \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm} *{4}{>{\centering\arraybackslash}X}@{}}
             \toprule
-            \textbf{Instância} & \textbf{Ótimo Exato} & \textbf{Gurobi / SCIP (s)} & \textbf{AG Melhor} & \textbf{AG Média $\pm$ DP} & \textbf{Gap (\%) / Conv. / Total (s)} \\
+            \textbf{Instância} & \textbf{Ótimo exato} & \textbf{Gurobi (s)} & \textbf{SCIP (s)} & \textbf{AG melhor} \\
             \midrule
-            \texttt{instancia\_exemplo} & $0{,}734946$ & $0{,}0065$ / $0{,}0425$ & $0{,}734946$ & $0{,}734946 \pm 0{,}000000$ & $0{,}00\%$ / $0{,}0006$ / $0{,}0270$ \\
-            \texttt{viavel\_reuso\_temporal} & $0{,}575000$ & $0{,}0069$ / $0{,}0116$ & $0{,}575000$ & $0{,}575000 \pm 0{,}000000$ & $0{,}00\%$ / $0{,}0006$ / $0{,}0450$ \\
-            \texttt{viavel\_tradeoff\_ponderado} & $0{,}518417$ & $0{,}0222$ / $0{,}0509$ & $0{,}518417$ & $0{,}518417 \pm 0{,}000000$ & $0{,}00\%$ / $0{,}0007$ / $0{,}0292$ \\
-            \texttt{viavel\_fronteira\_capacidade} & $0{,}900000$ & $0{,}0011$ / $0{,}0023$ & $0{,}900000$ & $0{,}900000 \pm 0{,}000000$ & $0{,}00\%$ / $0{,}0006$ / $0{,}0288$ \\
+            \texttt{instancia\_exemplo} & $0{,}734946$ & $0{,}0065$ & $0{,}0425$ & $0{,}734946$ \\
+            \texttt{viavel\_reuso\_temporal} & $0{,}575000$ & $0{,}0069$ & $0{,}0116$ & $0{,}575000$ \\
+            \texttt{viavel\_tradeoff\_ponderado} & $0{,}518417$ & $0{,}0222$ & $0{,}0509$ & $0{,}518417$ \\
+            \texttt{viavel\_fronteira\_capacidade} & $0{,}900000$ & $0{,}0011$ & $0{,}0023$ & $0{,}900000$ \\
             \midrule
-            \texttt{grande\_porte\_denso} & $0{,}509172$ & $0{,}1923$ / $1{,}0323$ & $0{,}509172$ & $0{,}509357 \pm 0{,}000481$ & $0{,}04\%$ / $0{,}0092$ / $0{,}1011$ \\
-            \texttt{grande\_porte\_otimo} & $0{,}817481$ & $0{,}4796$ / $5{,}5634$ & $0{,}817481$ & $0{,}820128 \pm 0{,}003538$ & $0{,}32\%$ / $0{,}0226$ / $0{,}0783$ \\
-            \texttt{grande\_porte\_subotimo\_tempo} & $0{,}575705$ & $1{,}5772$ / $5{,}0001^*$ & $0{,}575705$ & $0{,}583291 \pm 0{,}014278$ & $1{,}32\%$ / $0{,}0450$ / $0{,}0782$ \\
-            \texttt{grande\_porte\_acima\_licenca} & $0{,}729006$ & $0{,}0226^\dagger$ / $0{,}1102$ & $0{,}729006$ & $0{,}729829 \pm 0{,}001100$ & $0{,}11\%$ / $0{,}0100$ / $0{,}0456$ \\
+            \texttt{grande\_porte\_denso} & $0{,}509172$ & $0{,}1923$ & $1{,}0323$ & $0{,}509172$ \\
+            \texttt{grande\_porte\_otimo} & $0{,}817481$ & $0{,}4796$ & $5{,}5634$ & $0{,}817481$ \\
+            \texttt{grande\_porte\_subotimo\_tempo} & $0{,}575705$ & $1{,}5772$ & $5{,}0001^*$ & $0{,}575705$ \\
+            \texttt{grande\_porte\_acima\_licenca} & $0{,}729006$ & $0{,}0226^\dagger$ & $0{,}1102$ & $0{,}729006$ \\
             \bottomrule
-        \end{tabular}
+        \end{tabularx}
     \end{table}
-    \vspace{-0.1cm}
-    \scriptsize \textit{Síntese \texttt{A-S10} ($240$ rodadas): $240/240$ factíveis ($100\%$), $192/240$ ótimos exatos ($80{,}0\%$), Gap médio global $0{,}224\%$, tempo médio $0{,}054\text{ s}$. $^*$SCIP em \texttt{timelimit} ($5\text{ s}$, $\text{Gap} = 9{,}39\%$, $0{,}583800$). $^\dagger$Gurobi com licença acadêmica ($>2\,000$ variáveis).}
+    \vspace{0.12cm}
+    \footnotesize
+    \textit{Referência: valores ótimos certificados pelos solvers exatos. $^*$SCIP atingiu o limite de $5\text{ s}$ (Gap de $9{,}39\%$). }
+\end{frame}
+
+\begin{frame}{Comparativo: Estabilidade e Tempo do Algoritmo Genético}
+    \small
+    \begin{table}
+        \centering
+        \scriptsize
+        \setlength{\tabcolsep}{3.5pt}
+        \renewcommand{\arraystretch}{1.28}
+        \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.0cm} >{\centering\arraybackslash}p{2.7cm} *{3}{>{\centering\arraybackslash}X}@{}}
+            \toprule
+            \textbf{Instância} & \textbf{AG média $\pm$ DP} & \textbf{Gap (\%)} & \textbf{Convergência (s)} & \textbf{Tempo total (s)} \\
+            \midrule
+            \texttt{instancia\_exemplo} & $0{,}734946 \pm 0{,}000000$ & $0{,}00$ & $0{,}0006$ & $0{,}0270$ \\
+            \texttt{viavel\_reuso\_temporal} & $0{,}575000 \pm 0{,}000000$ & $0{,}00$ & $0{,}0006$ & $0{,}0450$ \\
+            \texttt{viavel\_tradeoff\_ponderado} & $0{,}518417 \pm 0{,}000000$ & $0{,}00$ & $0{,}0007$ & $0{,}0292$ \\
+            \texttt{viavel\_fronteira\_capacidade} & $0{,}900000 \pm 0{,}000000$ & $0{,}00$ & $0{,}0006$ & $0{,}0288$ \\
+            \midrule
+            \texttt{grande\_porte\_denso} & $0{,}509357 \pm 0{,}000481$ & $0{,}04$ & $0{,}0092$ & $0{,}1011$ \\
+            \texttt{grande\_porte\_otimo} & $0{,}820128 \pm 0{,}003538$ & $0{,}32$ & $0{,}0226$ & $0{,}0783$ \\
+            \texttt{grande\_porte\_subotimo\_tempo} & $0{,}583291 \pm 0{,}014278$ & $1{,}32$ & $0{,}0450$ & $0{,}0782$ \\
+            \texttt{grande\_porte\_acima\_licenca} & $0{,}729829 \pm 0{,}001100$ & $0{,}11$ & $0{,}0100$ & $0{,}0456$ \\
+            \bottomrule
+        \end{tabularx}
+    \end{table}
+    \vspace{0.16cm}
+    \begin{block}{Síntese da Configuração A-S10 ($240$ rodadas)}
+        \footnotesize
+        $240/240$ execuções factíveis ($100\%$), $192/240$ ótimos exatos ($80{,}0\%$), Gap médio global de $0{,}224\%$ e tempo médio de $0{,}054\text{ s}$.
+    \end{block}
 \end{frame}
 
 \begin{frame}{Sensibilidade Paramétrica e Ablação ($8$ Configurações, $30$ Sementes)}
     \begin{table}
         \centering
         \scriptsize
-        \renewcommand{\arraystretch}{1.22}
-        \begin{tabular}{l c c c c c}
+        \setlength{\tabcolsep}{3pt}
+        \renewcommand{\arraystretch}{1.10}
+        \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.55cm} *{5}{>{\centering\arraybackslash}X}@{}}
             \toprule
-            \textbf{Configuração} & \textbf{Fact. / Compl.} & \textbf{Ótimos} & \textbf{Gap Geral (\%)} & \textbf{Gap \texttt{subotimo\_tempo}} & \textbf{Tempo Médio (s)} \\
+            \textbf{Configuração} & \textbf{Fact. / Compl.} & \textbf{Ótimos} & \textbf{Gap geral} & \textbf{Gap instância crítica} & \textbf{Tempo médio (s)} \\
             \midrule
             \texttt{baseline} (\texttt{A-S10}) & $240/240$ & $192/240$ & $0{,}224\%$ & $1{,}32\%$ ($0{,}0450\text{ s}$) & $0{,}054$ \\
             \texttt{mutacao\_baixa} ($p_m=0{,}25$) & $239/240$ & $187/239$ & $0{,}246\%$ & $1{,}49\%$ ($0{,}0396\text{ s}$) & $0{,}054$ \\
             \texttt{mutacao\_alta} ($p_m=0{,}75$) & $240/240$ & $212/240$ & $0{,}122\%$ & $0{,}72\%$ ($0{,}0488\text{ s}$) & $0{,}056$ \\
-            \texttt{cruzamento\_reduzido} ($p_c=0{,}50$) & $240/240$ & $191/240$ & $0{,}184\%$ & $0{,}93\%$ ($0{,}0355\text{ s}$) & $0{,}052$ \\
+            \shortstack[l]{\texttt{cruzamento\_}\texttt{reduzido}\\($p_c=0{,}50$)} & $240/240$ & $191/240$ & $0{,}184\%$ & $0{,}93\%$ ($0{,}0355\text{ s}$) & $0{,}052$ \\
             \texttt{sem\_elitismo} ($e=0{,}00$) & $240/240$ & $200/240$ & $0{,}293\%$ & $2{,}01\%$ ($0{,}0477\text{ s}$) & $0{,}055$ \\
             \texttt{sem\_piores} ($w=0{,}00$) & $240/240$ & $200/240$ & $0{,}163\%$ & $0{,}92\%$ ($0{,}0442\text{ s}$) & $0{,}054$ \\
-            \texttt{explotativo} ($p_m=0{,}25, e=0{,}10, w=0$) & $240/240$ & $187/240$ & $0{,}134\%$ & $0{,}58\%$ ($0{,}0289\text{ s}$) & $0{,}051$ \\
-            \texttt{exploratorio} ($p_m=0{,}75, e=0, w=0{,}25$) & $239/240$ & $189/239$ & $0{,}359\%$ & $2{,}40\%$ ($0{,}0497\text{ s}$) & $0{,}057$ \\
+            \texttt{explotativo} ($p_m=0{,}25$, $e=0{,}10$, $w=0$) & $240/240$ & $187/240$ & $0{,}134\%$ & $0{,}58\%$ ($0{,}0289\text{ s}$) & $0{,}051$ \\
+            \texttt{exploratorio} ($p_m=0{,}75$, $e=0$, $w=0{,}25$) & $239/240$ & $189/239$ & $0{,}359\%$ & $2{,}40\%$ ($0{,}0497\text{ s}$) & $0{,}057$ \\
             \bottomrule
-        \end{tabular}
+        \end{tabularx}
     \end{table}
-    \vspace{0.1cm}
+    \vspace{0.04cm}
     \begin{block}{Principais Achados da Sensibilidade}
         \scriptsize
         \begin{itemize}
-            \item \textbf{Mutação alta consolidada ($0{,}122\%$)} atingiu o menor \textit{gap} médio global e $212/240$ ótimos ($30/30$ em \texttt{grande\_porte\_denso}).
-            \item \textbf{Regime explotativo} foi o mais estável em \texttt{grande\_porte\_subotimo\_tempo} ($\text{Gap} = 0{,}58\%$, convergência em $0{,}0289\text{ s}$).
+            \setlength{\itemsep}{0.05em}
+            \item \textbf{Mutação alta consolidada ($0{,}122\%$)} atingiu o menor Gap médio global e $212/240$ ótimos ($30/30$ em \texttt{grande\_porte\_denso}).
+            \item \textbf{Regime explotativo} foi o mais estável em \texttt{grande\_porte\_subotimo\_tempo} (Gap de $0{,}58\%$, convergência em $0{,}0289\text{ s}$).
             \item \textbf{Remover elitismo com excesso de piores} (\texttt{exploratorio}) degradou a instância difícil ($2{,}40\%$, $0/30$ ótimos).
         \end{itemize}
     \end{block}
@@ -491,6 +531,7 @@
 \end{frame}
 
 \begin{frame}{Impacto Prático, Trabalhos Futuros e Aprendizados}
+    \small
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \begin{block}{Benefício Industrial e Trabalhos Futuros}
