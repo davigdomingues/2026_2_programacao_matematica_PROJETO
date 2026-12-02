@@ -30,6 +30,9 @@ OPTIONAL_NONE_KEYS = frozenset(
         "max_evaluations",
         "orcamento_cumprido",
         "max_sem_melhora",
+        "geracao_convergencia",
+        "exact_reference",
+        "gap",
     }
 )
 
@@ -43,12 +46,21 @@ def build_ga_result_record(
     max_evaluations: int | None,
     tol_melhora: float,
     max_sem_melhora: int | None,
+    exact_ref_obj: float | None = None,
 ) -> dict[str, Any]:
     """Converte o retorno de run_genetic em um registro serializavel em JSON."""
     factivel = bool(result["factivel"])
     fitness = result.get("fitness")
     fitness_val = float(fitness) if fitness is not None else None
     inspecao = result.get("inspecao", {})
+
+    exact_reference: float | None = None
+    gap: float | None = None
+    if factivel and fitness_val is not None and exact_ref_obj is not None and exact_ref_obj > 0.0:
+        exact_reference = float(exact_ref_obj)
+        gap = max(0.0, (fitness_val - exact_reference) / exact_reference)
+
+    geracao_conv = result.get("geracao_convergencia")
 
     return {
         "solver": SOLVER_NAME,
@@ -61,6 +73,7 @@ def build_ga_result_record(
             if result.get("tempo_convergencia") is not None
             else None
         ),
+        "geracao_convergencia": int(geracao_conv) if geracao_conv is not None else None,
         "seed": seed,
         "time_limit": time_limit,
         "max_evaluations": max_evaluations,
@@ -77,6 +90,8 @@ def build_ga_result_record(
         "mutations": int(result["total_mutacoes"]),
         "avaliacoes_efetivas": int(result["avaliacoes_efetivas"]),
         "factivel": factivel,
+        "exact_reference": exact_reference,
+        "gap": gap,
         "objective": fitness_val if factivel else None,
         "fitness": fitness_val,
         "R": float(result["R"]) if result.get("R") is not None else None,
@@ -262,6 +277,21 @@ def build_conclusions(
     objective = float(result["objective"])
     conclusions.append("Solucao factivel encontrada pelo Algoritmo Genetico.")
     conclusions.append(f"Valor da funcao objetivo: {objective:.6f}.")
+    gap = result.get("gap")
+    exact_ref = result.get("exact_reference")
+    if gap is not None and exact_ref is not None:
+        conclusions.append(
+            f"Comparacao com referencia exata ({float(exact_ref):.6f}): "
+            f"gap relativo de {float(gap) * 100.0:.2f}%."
+        )
+    conv_time = result.get("tempo_convergencia")
+    conv_gen = result.get("geracao_convergencia")
+    gens = result.get("generations", 0)
+    if conv_time is not None and conv_gen is not None:
+        conclusions.append(
+            f"Desempenho evolutivo: convergiu na geracao {conv_gen}/{gens} em "
+            f"{float(conv_time):.6f} s (tempo total: {float(result.get('runtime', 0.0)):.6f} s)."
+        )
     if closure_detail is not None:
         conclusions.append(closure_detail)
 
