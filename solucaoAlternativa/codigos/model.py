@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Any
 
 
@@ -229,3 +230,15 @@ def objective_expressions(
         + weights[2] * F / parameters["F_bar"]
     )
     return R, M, F, objective
+
+
+def validate_time_limit(time_limit: float | None) -> None:
+    """Valida o limite opcional de tempo de execucao em segundos."""
+    if time_limit is not None and (
+        isinstance(time_limit, bool)
+        or not isinstance(time_limit, (int, float))
+        or not math.isfinite(time_limit)
+        or time_limit <= 0
+        or time_limit > 1e20
+    ):
+        raise ValueError("time_limit deve ser um numero positivo finito ou None.")
