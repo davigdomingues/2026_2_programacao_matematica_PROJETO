@@ -574,7 +574,9 @@ A comparação direta entre Gurobi e SCIP permite extrair conclusões fundamenta
 \section{Método de Solução Alternativo}
 
 \subsection{Fundamentação Teórica}
-O BPP é um problema NP-difícil, de modo que a resolução exata pode se tornar custosa à medida que aumentam o número de operações, períodos, classes e regiões. Em cenários de sistemas embarcados, uma solução aproximada pode ser conveniente quando o tempo de resposta é mais relevante que a obtenção imediata de uma prova de otimalidade. Por esse motivo, foi investigado um Algoritmo Genético como método alternativo, com o objetivo de produzir soluções factíveis em tempo computacional compatível com instâncias de maior porte.
+O BPP é um problema NP-difícil, de modo que a resolução exata pode se tornar computacionalmente custosa à medida que aumentam o número de operações, períodos, classes de pools e regiões de SRAM. Em cenários práticos de sistemas embarcados e de ferramentas de compilação estática, uma solução aproximada de alta qualidade se mostra mais adequada quando o tempo de resposta é mais relevante do que a obtenção imediata de um certificado formal de otimalidade.
+
+Nesse contexto, investigou-se um Algoritmo Genético (AG) como método alternativo, os quais fundamentados na teoria da evolução natural, operam sobre uma população de soluções candidatas por meio de operadores de seleção, cruzamento e mutação, equilibrando a exploração global do espaço de busca com o refinamento local de boas estruturas combinatórias \cite{goldberg1989}. Em particular, para o Problema do Empacotamento e suas variantes, abordagens evolutivas acopladas a codificações informadas pelo domínio e decodificadores heurísticos se destacam na literatura pela capacidade de contornar simetrias de agrupamento e por produzir soluções factíveis próximas ao ótimo global em tempo escalável \cite{falkenauer1996}.
 
 \subsection{Representação das soluções}
 Para evitar a manipulação direta de matrizes esparsas de variáveis binárias e inteiras sujeitas a forte acoplamento temporal, adotou-se uma codificação indireta baseada em três cromossomos complementares, interpretados por um decodificador determinístico em duas etapas:
@@ -660,7 +662,7 @@ O tratamento das restrições do modelo é dividido entre garantias estruturais 
 \subsection{Resultados Alcançados e Convergência}
 Para avaliar o desempenho do Algoritmo Genético frente aos métodos exatos, o solver heurístico foi executado sobre todas as instâncias da bateria de testes, preservando exatamente os mesmos pesos $(\lambda_R, \lambda_M, \lambda_F) = (0{,}6,\, 0{,}3,\, 0{,}1)$ e constantes de normalização empregados no Gurobi e no SCIP. Em razão da natureza estocástica do método, o protocolo experimental adotou $30$ sementes aleatórias independentes (\path{601} a \path{630}) por instância e por configuração, sob orçamento fixo de $3\,000$ avaliações efetivas por busca, com verificação externa independente de todos os certificados factíveis retornados; fixando a população inicial em $100$ indivíduos, totalizaram-se $3\,120$ buscas executáveis nas $13$ instâncias aceitas pela validação prévia e $480$ rejeições prévias nas $2$ instâncias estruturalmente inválidas.
 
-A Tabela~\ref{tab:resultados-ag} sintetiza a qualidade das soluções obtidas pela configuração padrão (\path{A-S10}) nas oito instâncias viáveis em relação aos ótimos exatos, detalhando o desvio percentual (\textit{gap} empírico da média) e a composição dos critérios $(R, M, F)$; o \textit{baseline} \path{A-S10} apresenta taxa de cruzamento $p_c = 0{,}70$, taxa de mutação $p_m = 0{,}50$, fração de elitismo $e = 0{,}01$ e fração preservada dos piores $w = 0{,}10$.  Na sequência, a Tabela~\ref{tab:tempos-ag} contrapõe os tempos médios de convergência e de execução total do AG aos tempos dos solvers exatos, enquanto a Tabela~\ref{tab:sensibilidade-ag} apresenta a análise de sensibilidade paramétrica, a ablação dos mecanismos de retenção e o comportamento dos regimes operacionais nas instâncias de maior porte.
+A Tabela~\ref{tab:resultados-ag} sintetiza a qualidade das soluções obtidas pela configuração padrão (\path{A-S10}) nas oito instâncias viáveis em relação aos ótimos exatos, detalhando o desvio percentual (\textit{gap} empírico da média) e a composição dos critérios $(R, M, F)$; o \textit{baseline} \path{A-S10} apresenta taxa de cruzamento $p_c = 0{,}70$, taxa de mutação $p_m = 0{,}50$, fração de elitismo $e = 0{,}01$ e fração preservada dos piores $w = 0{,}10$. Na sequência, a Tabela~\ref{tab:tempos-ag} contrapõe os tempos médios de convergência e de execução total do AG aos tempos dos solvers exatos, enquanto a Tabela~\ref{tab:sensibilidade-ag} apresenta a análise de sensibilidade paramétrica, a ablação dos mecanismos de retenção e o comportamento dos regimes operacionais nas instâncias de maior porte.
 
 \begin{table}[H]
 \centering
@@ -770,6 +772,8 @@ Este trabalho desenvolveu e avaliou uma formulação matemática completa de Pro
 
 Do ponto de vista algorítmico, o método alternativo introduziu uma codificação indireta em três cromossomos acoplada a um decodificador determinístico em duas etapas (escalonamento temporal com poda antecipada e cache limitado por sequência de pool + empacotamento espacial \textit{Best-Fit} segregado em três níveis), além de inicialização híbrida, cruzamento por bloco de categoria e mutação consolidada intra-categoria sobre contexto pré-computado (\path{EvalContext}). Todos os métodos foram verificados em uma bateria de $15$ instâncias cobrindo cenários de otimalidade em pequeno/médio porte, casos densos de grande porte, limite de licenciamento e sete regimes distintos de inviabilidade matemática e estrutural.
 
+Sob a perspectiva industrial, a aplicação desenvolvida traz benefícios diretos para o projeto de sistemas embarcados, dispositivos de borda (\textit{Edge Computing}) e \textit{Internet of Things} (IoT). Ao explorar o reuso temporal de blocos, alcançando fatores de reutilização de até $4{,}29\times$, além de priorizar a redução da capacidade total de SRAM ativada ($R$), o modelo permite acomodar cargas de trabalho mais densas, como modelos compactos de aprendizado de máquina, em microcontroladores com menor memória embarcada, reduzindo o custo de hardware (\textit{Bill of Materials} - BOM) e viabilizando o desligamento de bancos ociosos para economia de energia estática. Paralelamente, a segregação estrutural por categorias de criticidade prepara o mapeamento de memória para atuar em sinergia com Unidades de Proteção de Memória (MPUs), facilitando a auditoria e a certificação de segurança em setores críticos como o automotivo, o aeroespacial e o de automação industrial. Por fim, o fato de o Algoritmo Genético alcançar o ótimo global em menos de $0{,}11\text{ s}$ sem dependências comerciais viabiliza sua integração direta em fluxos automatizados de compilação e exploração de espaço de projeto (\textit{design-space exploration}).
+
 \subsection{Avaliação dos Métodos Aplicados}
 Os experimentos demonstraram complementaridade clara entre a abordagem exata e a meta-heurística, permitindo sintetizar suas vantagens e limitações segundo quatro critérios:
 
@@ -782,6 +786,9 @@ Os experimentos demonstraram complementaridade clara entre a abordagem exata e a
 
 \subsection{Trabalhos Futuros}
 Como extensões naturais da formulação e dos algoritmos apresentados, destacam-se a incorporação de relações de precedência entre operações (grafos acíclicos direcionados de dependências), suporte a preempção ou migração controlada de buffers, múltiplos recursos concorrentes de memória (como Flash e hierarquias de SRAM/DRAM), modelagem de custos energéticos e latências diferenciadas por região física e, no contexto da meta-heurística, o acoplamento híbrido com busca local (\textit{memetic algorithm}) ou o aquecimento inicial (\textit{warm-start}) de solvers MILP a partir das soluções factíveis geradas rapidamente pelo Algoritmo Genético.
+
+\subsection{Aprendizados e Desafios}
+Ao longo do desenvolvimento do projeto, a principal reflexão técnica da equipe se concentrou na importância de dimensionar corretamente o desempenho algorítmico em conjunto com a definição de uma modelagem matemática adequada ao contexto de aplicação. Em problemas combinatórios cuja complexidade escala rapidamente com o tamanho das instâncias, decisões tomadas ainda na etapa de formulação, como a escolha da representação das variáveis, a eliminação de redundâncias e a calibração dos critérios de avaliação, mostraram-se determinantes para direcionar tanto a convergência dos solvers exatos quanto a eficiência da meta-heurística. No âmbito da engenharia de software e da gestão do projeto, o trabalho consolidou aprendizados práticos sobre a divisão equilibrada de responsabilidades entre os integrantes, a realização de reuniões periódicas de alinhamento e a adoção de ciclos curtos de prototipação, testagem e feedback rápido. A aplicação de boas práticas de desenvolvimento colaborativo, como modularização do código, controle de versão e padronização das interfaces de entrada e saída entre os diferentes métodos, foi essencial para superar os desafios de integração e assegurar a reprodutibilidade e a consistência dos resultados experimentais obtidos ao longo do projeto.
 
 % Referências Bibliográficas (Padrão IEEE)
 \clearpage
@@ -801,6 +808,12 @@ A. Burns and R. Davis, ``Mixed Criticality Systems - A Review,'' \emph{Departmen
 
 \bibitem{enunciado}
 SME 0110, ``Projeto de Otimização: O Problema do Empacotamento (Bin Packing),'' enunciado da disciplina, material didático fornecido para o projeto.
+
+\bibitem{goldberg1989}
+D. E. Goldberg, \emph{Genetic Algorithms in Search, Optimization, and Machine Learning}. Reading, MA, USA: Addison-Wesley, 1989.
+
+\bibitem{falkenauer1996}
+E. Falkenauer, ``A hybrid grouping genetic algorithm for bin packing,'' \emph{Journal of Heuristics}, vol. 2, no. 1, pp. 5--30, 1996.
 
 \end{thebibliography}
 
