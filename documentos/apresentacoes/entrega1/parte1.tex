@@ -1,0 +1,478 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+
+% ==========================================
+% PACOTES E CONFIGURAÇÕES GERAIS
+% ==========================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\definecolor{uspBlue}{RGB}{16, 52, 96}
+\definecolor{uspTeal}{RGB}{0, 102, 128}
+\definecolor{uspAmber}{RGB}{195, 110, 20}
+\definecolor{uspLight}{RGB}{240, 245, 250}
+
+\setbeamercolor{palette primary}{bg=uspBlue, fg=white}
+\setbeamercolor{palette secondary}{bg=uspTeal, fg=white}
+\setbeamercolor{palette tertiary}{bg=uspBlue, fg=white}
+\setbeamercolor{structure}{fg=uspBlue}
+\setbeamercolor{title}{bg=uspBlue, fg=white}
+\setbeamercolor{frametitle}{bg=uspBlue, fg=white}
+\setbeamercolor{block title}{bg=uspBlue, fg=white}
+\setbeamercolor{block body}{bg=uspLight, fg=black}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+% ==========================================
+% METADADOS DA APRESENTAÇÃO
+% ==========================================
+\title[O Problema do Empacotamento (BPP)]{Projeto de Otimização: O Problema do Empacotamento}
+\subtitle{Alocação Estática de Memória em Sistemas Embarcados (SME 0110)}
+
+\author[Davi, Arthur, Matheus, João e Gabriel]{
+    \texorpdfstring{\textbf{Apresentação (Parte 1):} Davi Gabriel Domingues e João Ricardo de Almeida Lustosa \\[0.15cm]}{Apresentação (Parte 1): Davi Gabriel Domingues e João Ricardo de Almeida Lustosa }
+    \footnotesize \textbf{Desenvolvimento Integral da Equipe:} Arthur Domingues Rios, Davi Gabriel Domingues, Gabriel Phelippe Prado, João Ricardo de Almeida Lustosa e Matheus Vieira Fernandes
+}
+
+\institute[ICMC - USP]{
+    Universidade de São Paulo - ICMC \\
+    \scriptsize Docente: Prof. Dr. Marcos Mansano Furlan
+}
+
+\date{16 de novembro de 2026}
+
+\begin{document}
+
+% ==========================================
+% SLIDE 1: CAPA
+% ==========================================
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+% ==========================================
+% SLIDE 2: ROTEIRO
+% ==========================================
+\begin{frame}{Roteiro da Apresentação}
+    \tableofcontents
+\end{frame}
+
+% ==========================================
+% SEÇÃO 1: CONTEXTUALIZAÇÃO E BPP
+% ==========================================
+\section{Contextualização e Relação com o BPP}
+
+\begin{frame}{Contextualização: Memória em Sistemas Embarcados}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Restrições de Hardware e Tempo Real}
+                \begin{itemize}
+                    \item Microcontroladores operam sob limites severos de SRAM, energia e processamento \cite{buttazzo2011}.
+                    \item Ausência de memória virtual ou paginação previsível impõe \textbf{alocação estática determinística} \cite{buttazzo2011}.
+                    \item Implantação de \textit{TinyML} (SLMs na borda) exige empacotar tensores e ativações sem memória externa \cite{scherer2024}.
+                    \item Distribuição entre Flash e SRAM envolve limites rígidos de capacidade e eficiência energética \cite{pallister2014}.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Mapeamento para o Empacotamento}
+                \begin{itemize}
+                    \item \textbf{Operações ($K$):} Demandam blocos de memória por durações discretas $L_k$ ao longo de um horizonte discreto de $H$ períodos.
+                    \item \textbf{\textit{Memory Pools} ($J$):} Correspondem aos \textbf{itens} indivisíveis, cujo tamanho depende do pico de uso simultâneo.
+                    \item \textbf{Regiões de SRAM ($B$):} Correspondem às \textbf{caixas}, com capacidades físicas heterogêneas $C_b$.
+                    \item \textbf{Escopo:} Precedências removidas para focar no reuso temporal e empacotamento espacial.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Diferença Explícita em Relação ao Bin Packing Padrão}
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.35}
+        \scriptsize
+        \begin{tabular}{p{3.1cm} p{4.9cm} p{5.8cm}}
+            \toprule
+            \textbf{Dimensão} & \textbf{Bin Packing 1D Clássico} & \textbf{Formulação Proposta (Embarcado)} \\
+            \midrule
+            \textbf{Tamanho dos Itens} & Fixo e conhecido \textit{a priori} ($w_i$). & \textbf{Endógeno ($c_j \cdot n_j$):} calculado pelo pico de operações simultâneas em $H$. \\
+            \textbf{Eixo Temporal} & Puramente estática (sem noção de tempo). & \textbf{Reuso temporal:} operações disjuntas no tempo compartilham os mesmos blocos. \\
+            \textbf{Caixas (Bins)} & Homogêneas com capacidade única $C$. & \textbf{Heterogêneas:} regiões de SRAM com capacidades distintas $C_b$. \\
+            \textbf{Compatibilidade} & Livre entre quaisquer itens na caixa. & \textbf{Segregação por criticidade:} categorias distintas não coexistem na mesma SRAM. \\
+            \textbf{Objetivo} & Minimizar contagem de caixas ($\min \sum y_j$). & \textbf{Soma ponderada} de capacidade reservada ($R$), memória alocada ($M$) e fragmentação ($F$). \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    \vspace{0.15cm}
+    \footnotesize Enquanto o BPP padrão resolve apenas a alocação espacial estática, nosso modelo acopla {escalonamento temporal}, {dimensionamento de pools} e {empacotamento sob isolamento}.
+\end{frame}
+
+% ==========================================
+% SEÇÃO 2: MODELAGEM MATEMÁTICA
+% ==========================================
+\section{Modelagem Matemática}
+
+\begin{frame}{Conjuntos, Índices e Parâmetros de Entrada}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Conjuntos e Índices}
+                \begin{itemize}
+                    \item $K$: conjunto de tipos de operação ($k \in K$).
+                    \item $H$: número total de períodos do horizonte de execução.
+                    \item $P = \{0, 1, \dots, H-1\}$: conjunto de períodos discretos ($p \in P$).
+                    \item $S_k = \{0, 1, \dots, H-L_k\}$: instantes admissíveis de início da operação $k$ ($t \in S_k$).
+                    \item $J$: conjunto de \textit{memory pools} candidatos ($j \in J$).
+                    \item $B$: conjunto de regiões físicas de SRAM ($b \in B$).
+                    \item $\mathcal{G}$: conjunto de categorias de criticidade (comunicação, crítica, não crítica).
+                \end{itemize}
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Parâmetros Diretos e Derivados}
+                \begin{itemize}
+                    \item $Q_k \in \mathbb{Z}_{>0}$: demanda total (número de execuções) do tipo de operação $k$.
+                    \item $L_k \in \mathbb{Z}_{>0}$: duração, em períodos, de cada execução do tipo $k$.
+                    \item $s_k > 0$: memória (em bytes) exigida por uma execução de $k$.
+                    \item $c_j > 0$: tamanho (em bytes) de cada bloco do \textit{pool} candidato $j$.
+                    \item $C_b > 0$: capacidade física total (em bytes) da região de SRAM $b$.
+                    \item $g_{\text{op}}(k) \in \mathcal{G}$ e $g(j) \in \mathcal{G}$: categorias de criticidade da operação $k$ e do \textit{pool} $j$.
+                    \item $P_{\max} \in \mathbb{Z}_{>0}$: limite máximo opcional de \textit{pools} instalados.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Parâmetros Pré-Calculados e Variáveis de Decisão}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Parâmetros Derivados (Pré-Processamento)}
+                \begin{itemize}
+                    \item \textbf{Matriz de Compatibilidade ($a_{kj} \in \{0,1\}$):} parâmetro binário igual a $1$ se o \textit{pool} $j$ comporta o tamanho de $k$ e pertence à mesma categoria ($c_j \ge s_k$ e $g_{\text{op}}(k) = g(j)$), e $0$ caso contrário.
+                    \item \textbf{Capacidade em Blocos ($U_{jb} \in \mathbb{Z}_{\ge 0}$):} número máximo inteiro de blocos do \textit{pool} $j$ que cabem fisicamente na região $b$:
+                    \begin{equation*}
+                        U_{jb} = \left\lfloor \frac{C_b}{c_j} \right\rfloor \quad \forall j \in J,\ b \in B
+                    \end{equation*}
+                \end{itemize}
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Variáveis de Decisão e Domínios}
+                \begin{itemize}
+                    \item $x_{kj} \in \{0,1\}$: $1$ se o tipo de operação $k$ é associado ao \textit{pool} candidato $j$; $0$ caso contrário.
+                    \item $u_{kjt} \in \mathbb{Z}_{\ge 0}$: quantidade de execuções do tipo $k$ no \textit{pool} $j$ iniciadas no período $t \in S_k$.
+                    \item $n_j \in \mathbb{Z}_{\ge 0}$: quantidade total de blocos reservados no \textit{pool} candidato $j$.
+                    \item $z_{jb} \in \{0,1\}$: $1$ se o \textit{pool} $j$ é instalado na região de SRAM $b$; $0$ caso contrário.
+                    \item $n_{jb} \in \mathbb{Z}_{\ge 0}$: quantidade de blocos do \textit{pool} $j$ instalados na região $b$.
+                    \item $y_b \in \{0,1\}$: $1$ se a região de SRAM $b$ é ativada; $0$ caso contrário.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Restrições Específicas: Demanda e Ocupação Temporal}
+    \begin{block}{1. Associação Única, Compatibilidade ($a_{kj}$) e Atendimento da Demanda ($Q_k$)}
+        Cada tipo de operação $k$ é associado a um único \textit{pool} compatível e distribui integralmente suas $Q_k$ execuções dentro da janela admissível $S_k$:
+        \begin{equation*}
+            \sum_{j \in J} x_{kj} = 1 \quad \forall k \in K, \qquad
+            x_{kj} \le a_{kj} \quad \forall k \in K,\ j \in J, \qquad
+            \sum_{t \in S_k} u_{kjt} = Q_k x_{kj} \quad \forall k \in K,\ j \in J
+        \end{equation*}
+    \end{block}
+
+    \vspace{0.25cm}
+
+    \begin{block}{2. Dimensionamento pelo Pico Temporal (Reuso de Memória)}
+        Para cada \textit{pool} $j$ e período $p \in P$, o total de blocos reservados $n_j$ deve suportar todas as operações em execução simultânea no intervalo semiaberto $[t, t+L_k)$:
+        \begin{equation*}
+            \sum_{k \in K} \sum_{t \in S_k:\ t \le p < t+L_k} u_{kjt} \le n_j \quad \forall j \in J,\ p \in P
+        \end{equation*}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Restrições Específicas: SRAM e Segregação por Criticidade}
+    \begin{block}{3. Indivisibilidade Espacial, Existência e Capacidade Física ($C_b$, $U_{jb}$)}
+        Cada \textit{pool} $j$ permanece inteiro em no máximo uma região $b$ (sem fatiamento entre bancos), vinculando sua instalação ao uso e respeitando o limite físico $C_b$:
+        \begin{equation*}
+            \sum_{b \in B} z_{jb} \le 1, \quad
+            n_j = \sum_{b \in B} n_{jb}, \quad
+            z_{jb} \le n_{jb} \le U_{jb} z_{jb}, \quad
+            x_{kj} \le \sum_{b \in B} z_{jb}, \quad
+            \sum_{j \in J} c_j n_{jb} \le C_b y_b
+        \end{equation*}
+    \end{block}
+
+    \vspace{0.2cm}
+
+    \begin{block}{4. Segregação por Categoria ($g(j)$) e Teto Global ($P_{\max}$) \cite{burns2017}}
+        Impede que \textit{pools} de categorias distintas (comunicação, crítica, não crítica) dividam a mesma região de SRAM, além de limitar o total opcional $P_{\max}$:
+        \begin{equation*}
+            z_{jb} + z_{j'b} \le 1 \quad \forall b \in B,\ j, j' \in J : g(j) \ne g(j'), \qquad
+            \sum_{j \in J}\sum_{b \in B} z_{jb} \le P_{\max}
+        \end{equation*}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Função Objetivo Ponderada e Métrica de Otimalidade}
+    \begin{columns}[T]
+        \begin{column}{0.54\textwidth}
+            \begin{block}{Critérios e Pesos ($\lambda_R + \lambda_M + \lambda_F = 1$)}
+                \begin{itemize}
+                    \item \textbf{Capacidade Ativada ($R$):} $\displaystyle R = \sum_{b \in B} C_b y_b$ \quad ($\lambda_R = 0{,}6$)
+                    \item \textbf{Memória Alocada ($M$):} $\displaystyle M = \sum_{j \in J}\sum_{b \in B} c_j n_{jb}$ \quad ($\lambda_M = 0{,}3$)
+                    \item \textbf{Fragmentação Interna ($F$):} $\displaystyle F = \sum_{k \in K}\sum_{j \in J} Q_k(c_j - s_k)x_{kj}$ \quad ($\lambda_F = 0{,}1$)
+                    \item $\overline{R}, \overline{M}, \overline{F} > 0$: constantes de normalização (limitantes superiores da instância).
+                \end{itemize}
+                \vspace{-0.15cm}
+                \begin{equation*}
+                    \min \quad \lambda_R \frac{R}{\overline{R}} + \lambda_M \frac{M}{\overline{M}} + \lambda_F \frac{F}{\overline{F}}
+                \end{equation*}
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.43\textwidth}
+            \begin{block}{Critério de Certificação (MIP Gap)}
+                Distância relativa entre a melhor solução inteira viável ($Z_{\text{primal}}$) e o melhor limitante inferior da relaxação ($Z_{\text{dual}}$):
+                \begin{equation*}
+                    \text{Gap} = \frac{Z_{\text{primal}} - Z_{\text{dual}}}{Z_{\text{primal}}}
+                \end{equation*}
+                \begin{itemize}
+                    \item $\text{Gap} = 0{,}00\% \implies$ ótimo global provado (\texttt{OPTIMAL}).
+                    \item $\text{Gap} > 0{,}00\% \implies$ erro máximo limitado sob \texttt{timelimit}.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==========================================
+% SEÇÃO 3: SOLUÇÃO EXATA (GUROBI VS SCIP)
+% ==========================================
+\section{Solução via Solvers Exatos (Gurobi vs. SCIP)}
+
+\begin{frame}{Arquitetura Modular da Implementação (\texttt{codigos/})}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Pré-Processamento e Núcleo Matemático}
+                \begin{itemize}
+                    \item \textbf{\texttt{data\_loader.py}:} Converte os cenários JSON em objetos tipados \texttt{Instance}.
+                    \item \textbf{\texttt{model.py}:} Valida parâmetros e \textit{time limit}, barra instâncias inválidas (\texttt{INVALID\_INSTANCE}), calcula $a_{kj}$ e $U_{jb}$ e centraliza as expressões algébricas comuns.
+                    \item \textbf{\texttt{main.py}:} Orquestra a execução individual ou em lote (\texttt{--all}) sob os mesmos pesos $(0{,}6;\ 0{,}3;\ 0{,}1)$.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Backends dos Solvers e Diagnóstico}
+                \begin{itemize}
+                    \item \textbf{\texttt{gurobi\_solver.py}:} Adaptador via API \texttt{gurobipy} (Gurobi 13.x).
+                    \item \textbf{\texttt{scip\_solver.py}:} Adaptador via \texttt{PySCIPOpt} (SCIP 6.x) com importação sob demanda.
+                    \item \textbf{\texttt{output.py}:} Exporta resultados em JSON/TXT e gera diagnósticos estruturais e comparativos automáticos.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Bateria de 15 Instâncias e Controle Experimental}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Cenários Viáveis e Limite de Tempo}
+                \begin{itemize}
+                    \item \textbf{8 Instâncias Viáveis:} Reuso temporal ($4{,}29\times$), \textit{trade-off} ponderado, fronteira de capacidade ($100\%$) e grande porte denso ($>2000$ variáveis).
+                    \item \textbf{Critério de Parada:} Teto de $5\text{ s}$ sob pressão temporal (\texttt{grande\_porte\_subotimo\_tempo}) e $8\text{ s}$ na bateria em lote (\texttt{--all}).
+                \end{itemize}
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Cenários de Inviabilidade e Validação}
+                \begin{itemize}
+                    \item \textbf{5 Inviáveis (\texttt{INFEASIBLE}):} Capacidade global, conflito de segregação por categoria, teto $P_{\max}$, indivisibilidade espacial de \textit{pool} e bloco $>$ região.
+                    \item \textbf{2 Inválidas (\texttt{INVALID\_INSTANCE}):} Duração $L_k > H$ ou ausência de \textit{pool} compatível ($a_{kj} = 0\ \forall j$).
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Resultados Experimentais: Gurobi vs. SCIP (Instâncias Viáveis)}
+    \begin{table}
+        \centering
+        \scriptsize
+        \renewcommand{\arraystretch}{1.22}
+        \begin{tabular}{l c c c c c c}
+            \toprule
+            \textbf{Instância} & \textbf{Var. / Restr.} & \textbf{Gurobi (s)} & \textbf{SCIP (s)} & \textbf{Speedup} & \textbf{Gap SCIP} & \textbf{Objetivo / $(R, M, F)$} \\
+            \midrule
+            \texttt{instancia\_exemplo} & 471 / 667 & 0,0065 & 0,0425 & $6{,}50\times$ & 0,00\% & $0{,}734946$ \ $(288, 112, 68)$ \\
+            \texttt{viavel\_reuso\_temporal} & 405 / 291 & 0,0069 & 0,0116 & $1{,}68\times$ & 0,00\% & $0{,}575000$ \ $(128, 112, 0)$ \\
+            \texttt{viavel\_tradeoff\_ponderado} & 607 / 605 & 0,0222 & 0,0509 & $2{,}29\times$ & 0,00\% & $0{,}518417$ \ $(224, 128, 170)$ \\
+            \texttt{viavel\_fronteira\_capacidade} & 195 / 273 & 0,0011 & 0,0023 & $2{,}09\times$ & 0,00\% & $0{,}900000$ \ $(288, 288, 0)$ \\
+            \texttt{grande\_porte\_denso} & 1691 / 1155 & 0,1923 & 1,0323 & $5{,}37\times$ & 0,00\% & $0{,}509172$ \ $(480, 472, 311)$ \\
+            \texttt{grande\_porte\_otimo} & 1891 / 1568 & 0,4796 & 5,5634 & $\mathbf{11{,}60\times}$ & 0,00\% & $0{,}817481$ \ $(584, 520, 425)$ \\
+            \texttt{grande\_porte\_acima\_licenca} & 2172 / 828 & 0,0226 & 0,1102 & $4{,}88\times$ & 0,00\% & $0{,}729006$ \ $(768, 304, 128)$ \\
+            \midrule
+            \texttt{grande\_porte\_subotimo\_tempo} & 1904 / 1751 & \textbf{1,5772} & \textbf{5,0001*} & - & \textbf{9,39\%} & \begin{tabular}{@{}c@{}}Gurobi: $0{,}575705\ (524, 468, 238)$ \\ SCIP: $0{,}583800\ (540, 464, 226)$\end{tabular} \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    \vspace{-0.15cm}
+    \scriptsize \textit{*Nota: O Gurobi provou otimalidade ($\text{Gap} = 0{,}00\%$) em todas as 8 instâncias. Em \texttt{grande\_porte\_subotimo\_tempo}, o SCIP atingiu o teto de $5\text{ s}$.}
+\end{frame}
+
+\begin{frame}{Comparação Visual de Desempenho Computacional}
+    \begin{columns}[T]
+        \begin{column}{0.49\textwidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[
+                    ybar,
+                    bar width=6pt,
+                    width=\textwidth,
+                    height=5.2cm,
+                    ymode=log,
+                    log origin=infty,
+                    ylabel={\scriptsize Tempo (s) -- Escala Log},
+                    symbolic x coords={Ex, Reuso, Trade, Front, Denso, GP-Ot, GP-Lic, GP-Sub},
+                    xtick=data,
+                    xticklabel style={rotate=35, anchor=east, font=\tiny},
+                    yticklabel style={font=\tiny},
+                    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny},
+                    grid=major,
+                    grid style={dashed, gray!30},
+                    title={\scriptsize \textbf{Tempo de Resolução: Gurobi vs. SCIP}}
+                ]
+                \addplot[fill=uspBlue, draw=none] coordinates {
+                    (Ex,0.0065) (Reuso,0.0069) (Trade,0.0222) (Front,0.0011)
+                    (Denso,0.1923) (GP-Ot,0.4796) (GP-Lic,0.0226) (GP-Sub,1.5772)
+                };
+                \addplot[fill=uspAmber, draw=none] coordinates {
+                    (Ex,0.0425) (Reuso,0.0116) (Trade,0.0509) (Front,0.0023)
+                    (Denso,1.0323) (GP-Ot,5.5634) (GP-Lic,0.1102) (GP-Sub,5.0001)
+                };
+                \legend{Gurobi, SCIP}
+                \end{axis}
+            \end{tikzpicture}
+        \end{column}
+        
+        \begin{column}{0.49\textwidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[
+                    ybar,
+                    bar width=9pt,
+                    width=\textwidth,
+                    height=5.2cm,
+                    ylabel={\scriptsize Speedup (Tempo SCIP / Gurobi)},
+                    ymin=0, ymax=13.5,
+                    symbolic x coords={Ex, Reuso, Trade, Front, Denso, GP-Ot, GP-Lic},
+                    xtick=data,
+                    xticklabel style={rotate=35, anchor=east, font=\tiny},
+                    yticklabel style={font=\tiny},
+                    nodes near coords,
+                    nodes near coords style={font=\tiny, rotate=0, anchor=south},
+                    grid=major,
+                    grid style={dashed, gray!30},
+                    title={\scriptsize \textbf{Fator de Aceleração (Instâncias Fechadas)}}
+                ]
+                \addplot[fill=uspTeal, draw=none] coordinates {
+                    (Ex,6.50) (Reuso,1.68) (Trade,2.29) (Front,2.09)
+                    (Denso,5.37) (GP-Ot,11.60) (GP-Lic,4.88)
+                };
+                \end{axis}
+            \end{tikzpicture}
+        \end{column}
+    \end{columns}
+    \vspace{0.1cm}
+    \scriptsize \textbf{Síntese Gráfica:} O ganho de velocidade do Gurobi acentua-se nas instâncias densas e com maior acoplamento temporal (\texttt{grande\_porte\_denso} com $5{,}37\times$ e \texttt{grande\_porte\_otimo} com $11{,}60\times$).
+\end{frame}
+
+\begin{frame}{Comparações Explícitas: Gurobi vs. SCIP}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{1. Equivalência Algébrica e Ótimos}
+                Nas 7 instâncias viáveis fechadas por ambos os solvers, os valores da função objetivo e dos três critérios individuais $(R, M, F)$ \textbf{coincidiram integralmente}, comprovando a consistência matemática das duas implementações.
+            \end{block}
+            
+            \vspace{0.2cm}
+            
+            \begin{block}{2. Escalabilidade e Simetrias Temporais}
+                O Gurobi foi de \textbf{$1{,}68\times$ a $11{,}60\times$ mais rápido}. Com o crescimento de $H$ e das operações simultâneas, o \textit{presolve} e os cortes planos do solver comercial quebram simetrias combinatórias no \textit{Branch-and-Bound} muito mais rápido que o SCIP.
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.48\textwidth}
+            \begin{block}{3. Atuação dos Pesos sob \textit{Time Limit}}
+                Em \texttt{grande\_porte\_subotimo\_tempo} ($5\text{ s}$), o SCIP obteve $M$ e $F$ ligeiramente menores, mas reservou \textbf{$R=540\text{ B}$} contra \textbf{$R=524\text{ B}$} do Gurobi ($\text{Gap} = 9{,}39\%$), validando na prática a dominância do peso $\lambda_R = 0{,}6$.
+            \end{block}
+            
+            \vspace{0.2cm}
+            
+            \begin{block}{4. Licenciamento vs. Código Aberto}
+                Acima de 2000 variáveis/restrições (\texttt{grande\_porte\_acima\_licenca}, 2172 var.), a licença gratuita padrão do Gurobi bloqueia a execução (\texttt{LICENSE\_LIMIT}), exigindo licença acadêmica; o SCIP resolveu-a em \textbf{$0{,}11\text{ s}$} sem restrições.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==========================================
+% SEÇÃO 4: CONCLUSÕES E PRÓXIMOS PASSOS
+% ==========================================
+\section{Conclusões da Parte 1 e Próximos Passos}
+
+\begin{frame}{Conclusões Explícitas da Modelagem e Solução Exata}
+    \begin{itemize}
+        \item \textbf{Eficiência do Reuso Temporal:} A discretização do horizonte permite compartilhar blocos entre operações não simultâneas, alcançando um fator de reutilização de \textbf{$4{,}29\times$} ($480\text{ B}$ de demanda atendidos com $M = 112\text{ B}$ e fragmentação nula $F = 0$).
+        \item \textbf{Segregação Espacial e Segurança:} A restrição de incompatibilidade por categoria garante isolamento estanque na SRAM, alinhado a Sistemas de Criticidade Mista e MPUs \cite{burns2017}, sem fragmentar pools indivisíveis entre regiões.
+        \item \textbf{Diagnóstico Rápido de Inviabilidade:} Ambos os solvers certificaram em {menos de $6\text{ ms}$} todos os 5 cenários matematicamente inviáveis - incluindo conflitos de categoria e o Princípio da Casa dos Pombos na indivisibilidade espacial ($96\text{ B}$ contínuos em bancos de $64\text{ B}$).
+        \item \textbf{Trade-off entre Solvers:} O Gurobi é superior em velocidade e fechamento de \textit{gap} em instâncias densas sob pressão de tempo, enquanto o SCIP oferece otimalidade idêntica sem teto de variáveis em ambientes sem licença comercial.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Perspectiva para a Parte 2: Método Alternativo (Algoritmo Genético)}
+    \begin{block}{Continuidade do Projeto e Sinergia da Equipe}
+        \begin{itemize}
+            \item \textbf{Motivação Computacional:} Como o BPP estendido é {NP-difícil} e sofre explosão combinatória com o aumento de $H$ e $|K|$, abordagens exatas tornam-se inviáveis para instâncias de altíssima escala.
+            \item \textbf{Algoritmo Genético (AG):} A equipe está implementando a meta-heurística evolutiva, que envolve a codificação de inícios $t$, associação de \textit{pools} $j$ e regiões $b$, a qual será avaliada pela mesma função objetivo ponderada e pela penalização de inviabilidades para o confronto direto com os \textit{bounds} exatos.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+% ==========================================
+% SLIDE FINAL: REFERÊNCIAS
+% ==========================================
+\begin{frame}{Referências Bibliográficas}
+    \footnotesize
+    \begin{thebibliography}{9}
+        \bibitem{buttazzo2011}
+        G. C. Buttazzo, \emph{Hard Real-Time Computing Systems: Predictable Scheduling Algorithms and Applications}, 3rd ed. New York, NY, USA: Springer, 2011.
+
+        \bibitem{pallister2014}
+        J. Pallister, K. Eder, and S. J. Hollis, ``Optimizing the flash-RAM energy trade-off in deeply embedded systems,'' \emph{arXiv preprint arXiv:1406.0403}, Jun. 2014.
+
+        \bibitem{scherer2024}
+        M. Scherer \emph{et al.}, ``Deeploy: Enabling Energy-Efficient Deployment of Small Language Models on Heterogeneous Microcontrollers,'' \emph{IEEE Trans. Comput.-Aided Design Integr. Circuits Syst.}, vol. 43, no. 11, pp. 4009--4020, Nov. 2024.
+
+        \bibitem{burns2017}
+        A. Burns and R. Davis, ``Mixed Criticality Systems -- A Review,'' \emph{Dept. Comput. Sci., Univ. of York}, Tech. Rep., 2026.
+    \end{thebibliography}
+\end{frame}
+
+\end{document}

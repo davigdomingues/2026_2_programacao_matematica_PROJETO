@@ -3,11 +3,9 @@
 *.fls
 *.log
 *.out
-*.pdf
 *.synctex.gz
 *.toc
 .venv/
 __pycache__/
 *.py[cod]
 .DS_Store
-resultados

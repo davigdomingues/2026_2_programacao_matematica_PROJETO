@@ -1,0 +1,586 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+
+% ==========================================
+% PACOTES E CONFIGURAÇÕES GERAIS
+% ==========================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\definecolor{uspBlue}{RGB}{16, 52, 96}
+\definecolor{uspTeal}{RGB}{0, 102, 128}
+\definecolor{uspAmber}{RGB}{195, 110, 20}
+\definecolor{uspLight}{RGB}{240, 245, 250}
+\definecolor{uspAmberLight}{RGB}{255, 248, 238}
+
+\setbeamercolor{palette primary}{bg=uspBlue, fg=white}
+\setbeamercolor{palette secondary}{bg=uspTeal, fg=white}
+\setbeamercolor{palette tertiary}{bg=uspBlue, fg=white}
+\setbeamercolor{structure}{fg=uspBlue}
+\setbeamercolor{title}{bg=uspBlue, fg=white}
+\setbeamercolor{frametitle}{bg=uspBlue, fg=white}
+\setbeamercolor{block title}{bg=uspBlue, fg=white}
+\setbeamercolor{block body}{bg=uspLight, fg=black}
+\setbeamercolor{block title alerted}{bg=uspAmber, fg=white}
+\setbeamercolor{block body alerted}{bg=uspAmberLight, fg=black}
+\setbeamercolor{block title example}{bg=uspTeal, fg=white}
+\setbeamercolor{block body example}{bg=uspLight, fg=black}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+% ==========================================
+% METADADOS DA APRESENTAÇÃO
+% ==========================================
+\title[O Problema do Empacotamento (BPP)]{Projeto de Otimização: O Problema do Empacotamento}
+\subtitle{Método Alternativo (Algoritmo Genético) e Análise Comparativa (SME 0110)}
+
+\author[Davi, Arthur, Matheus, João e Gabriel]{
+    \texorpdfstring{\textbf{Apresentação (Parte 2):} Matheus Vieira Fernandes, Arthur Domingues Rios, Gabriel Phelippe Prado \\[0.15cm]}{Apresentação (Parte 2): Integrantes da equipe}
+    \footnotesize \textbf{Desenvolvimento Integral da Equipe:} Arthur Domingues Rios, Davi Gabriel Domingues, Gabriel Phelippe Prado, João Ricardo de Almeida Lustosa e Matheus Vieira Fernandes
+}
+
+\institute[ICMC - USP]{
+    Universidade de São Paulo - ICMC \\
+    \scriptsize Docente: Prof. Dr. Marcos Mansano Furlan
+}
+
+\date{9 de dezembro de 2026}
+
+\begin{document}
+
+% ==========================================
+% SLIDE 1: CAPA
+% ==========================================
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+% ==========================================
+% SLIDE 2: ROTEIRO
+% ==========================================
+\begin{frame}{Roteiro da Apresentação}
+    \tableofcontents
+\end{frame}
+
+% ==========================================
+% SEÇÃO 1: MOTIVAÇÃO E FUNDAMENTAÇÃO DO MÉTODO ALTERNATIVO
+% ==========================================
+\section{Motivação e Fundamentação do Método Alternativo}
+
+\begin{frame}{Retomada Breve: Do Modelo Exato à Demanda por Heurística}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Escopo e Critério Comum de Decisão}
+                \begin{itemize}
+                    \item Mantemos integralmente o problema de alocação estática de \textit{memory pools} em regiões heterogêneas de SRAM com reuso temporal e segregação por criticidade.
+                    \item Mesma função objetivo normalizada e pesos $(\lambda_R, \lambda_M, \lambda_F) = (0{,}6;\ 0{,}3;\ 0{,}1)$:
+                    \begin{equation*}
+                        \min \quad \lambda_R \frac{R}{\overline{R}} + \lambda_M \frac{M}{\overline{M}} + \lambda_F \frac{F}{\overline{F}}
+                    \end{equation*}
+                    \item Garante comparação justa entre o método alternativo e os \textit{solvers} exatos (Gurobi e SCIP).
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Gargalos Observados na Abordagem Exata}
+                \begin{itemize}
+                    \item \textbf{Explosão Combinatória:} O BPP estendido é {NP-difícil}; o aumento de $H$ e $|K|$ gera simetrias temporais na árvore de \textit{Branch-and-Bound}.
+                    \item \textbf{Pressão de Tempo:} Em \texttt{grande\_porte\_subotimo\_tempo} ($5\text{ s}$), o SCIP atingiu o \texttt{timelimit} com $\text{Gap} = 9{,}39\%$.
+                    \item \textbf{Barreira de Licenciamento:} Acima de $2\,000$ variáveis ou restrições (\texttt{grande\_porte\_acima\_licenca}), a licença padrão do Gurobi bloqueia a execução.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Fundamentação Teórica: Por que Algoritmo Genético (AG)?}
+    \begin{columns}[T]
+        \begin{column}{0.52\textwidth}
+            \begin{block}{Aderência ao Problema Embarcado}
+                \begin{itemize}
+                    \item Meta-heurística populacional que articula seleção, cruzamento, mutação, elitismo e manutenção de diversidade.
+                    \item Explora simultaneamente múltiplas regiões do espaço de busca, reduzindo o risco de aprisionamento em ótimos locais.
+                    \item Diferente de heurísticas gulosas puras (FFD/BFD isoladas), acopla decisões de {escolha de pool}, {escalonamento temporal} e {ordem de empacotamento}.
+                    \item Escalável e livre de licenças comerciais ou bibliotecas externas (apenas biblioteca padrão do Python 3.9+).
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.45\textwidth}
+            \begin{exampleblock}{Diretrizes Alinhadas ao Projeto}
+                \begin{itemize}
+                    \item Produzir soluções factíveis de alta qualidade em tempo computacional competitivo.
+                    \item Confrontar resultados diretamente com o ótimo global (ou \textit{bound} dual) de Gurobi e SCIP.
+                    \item Analisar convergência, estabilidade estocástica ($30$ sementes) e sensibilidade paramétrica sob orçamento fixo.
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==========================================
+% SEÇÃO 2: ARQUITETURA E IMPLEMENTAÇÃO DO ALGORITMO GENÉTICO
+% ==========================================
+\section{Arquitetura e Implementação (\texttt{solucaoAlternativa/})}
+
+\begin{frame}{Arquitetura Modular e Reuso do Núcleo Matemático}
+    \small
+    \setlength{\itemsep}{0.18em}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Núcleo Evolutivo (\texttt{solucaoAlternativa/codigos/})}
+                \begin{itemize}
+                    \item \textbf{\texttt{data\_loader.py} e \texttt{model.py}:} Leitura de instâncias, validação estrutural prévia (demandas positivas, \texttt{validate\_time\_limit}), constantes $(\overline{R}, \overline{M}, \overline{F})$ e \texttt{objective\_expressions}.
+                    \item \textbf{\texttt{representation.py}:} \texttt{Individuo}, contexto pré-computado \texttt{EvalContext}, inicialização híbrida e \texttt{validar\_populacao}.
+                    \item \textbf{\texttt{decoder.py} e \texttt{operators.py}:} Avaliação rápida incremental, \textit{Best-Fit} segregado (e \textit{First-Fit} opcional) e operadores particionados por categoria.
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Orquestração, Configuração e Experimentos}
+                \begin{itemize}
+                    \item \textbf{\texttt{geneticAlg.py} e \texttt{funcoes\_ag.py}:} Motor geracional (\texttt{run\_genetic}), critérios de parada, fachada de compatibilidade e auditoria final contra \texttt{objective\_expressions}.
+                    \item \textbf{\texttt{configuracao.py} + \texttt{configuracoes/*.json}:} $8$ perfis parametrizados para sensibilidade e ablação.
+                    \item \textbf{\texttt{main.py} e \texttt{output.py}:} CLI completa (\texttt{--all}, \texttt{--max-evaluations}, \texttt{--inspect}), cálculo automático de \textit{gap} e relatórios JSON/TXT.
+                    \item \textbf{\texttt{comparar\_ag.py} e \texttt{testar\_configuracoes.py}:} Bateria comparativa sob orçamento fixo com validador externo independente de certificados.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Representação Cromossômica: Codificação em Três Vetores}
+    Cada indivíduo (\texttt{Individuo}) codifica as decisões combinatórias em três cromossomos complementares:
+    \vspace{0.2cm}
+    \begin{columns}[T,onlytextwidth]
+        \begin{column}{0.30\textwidth}
+            \begin{block}{1. \texttt{pool\_chromo}}
+                \begin{itemize}
+                    \item Vetor de tamanho $|K|$.
+                    \item Define qual \textit{pool} $j \in J$ atende cada operação $k \in K$.
+                    \item \textbf{Invariante:} Amostrado apenas entre \textit{pools} compatíveis ($a_{kj} = 1$, i.e., $c_j \ge s_k$ e $g_{\text{op}}(k) = g(j)$).
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.30\textwidth}
+            \begin{block}{2. \texttt{ops\_order\_chromo}}
+                \begin{itemize}
+                    \item Permutação com repetição (\textit{multiset}) de tamanho $\sum_{k \in K} Q_k$.
+                    \item Contém exatamente $Q_k$ ocorrências de cada tipo $k$.
+                    \item Define a ordem de inserção das execuções no horizonte temporal.
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.30\textwidth}
+            \begin{block}{3. \texttt{pool\_order\_chromo}}
+                \begin{itemize}
+                    \item Permutação completa dos $|J|$ \textit{pools} candidatos.
+                    \item Define a prioridade de empacotamento dos \textit{pools} ativos nas regiões de SRAM.
+                    \item Atua diretamente sobre a consolidação espacial ($R$).
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+    \vspace{0.22cm}
+    \footnotesize \textbf{População Inicial Híbrida:} $80\%$ aleatória compatível (diversidade) + $20\%$ guiada ($10\%$ pelo menor bloco compatível para reduzir $F$ e $10\%$ por consolidação de categoria para auxiliar cenários com $P_{\max}$ restrito).
+\end{frame}
+
+\begin{frame}{Decodificador Construtivo em Duas Etapas (\texttt{decoder.py})}
+    \small
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Etapa 1: Escalonamento Temporal (Menor Pico)}
+                \begin{itemize}
+                    \item Particiona \texttt{ops\_order\_chromo} por \textit{pool} atribuído (pools distintos são independentes).
+                    \item Escolhe $t \in S_k$ que minimiza o pico na janela $[t, t+L_k)$ (desempate pelo menor $t$):
+                    \begin{equation*}
+                        t^* = \arg\min_{t \in S_k} \max_{p \in [t, t+L_k)} \text{ocupacao}[j][p]
+                    \end{equation*}
+                    \item \textbf{Aceleração:} Poda antecipada ao achar ocupação nula ou igual ao melhor pico, com cache limitado de sequências ($32\,768$ entradas).
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Etapa 2: Alocação Espacial (\textit{Best-Fit} Segregado)}
+                \begin{itemize}
+                    \item Percorre \texttt{pool\_order\_chromo} para os \textit{pools} ativos ($n_j > 0$, demanda $c_j n_j$ bytes) em três níveis de prioridade:
+                    \begin{enumerate}
+                        \item Reaproveitar a região ativa da mesma categoria $g(j)$ com menor folga suficiente ($C_b^{\text{res}} \ge c_j n_j$ e $n_j \le U_{jb}$).
+                        \item Abrir a menor região vazia que comporte toda a carga restante da categoria $g(j)$.
+                        \item Abrir a menor região vazia suficiente para $c_j n_j$.
+                    \end{enumerate}
+                    \item Garante indivisibilidade e isolamento entre categorias (\textit{First-Fit} mantido como opção configurável).
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Tratamento de Inviabilidades, Aptidão e Otimizações}
+    \begin{columns}[T]
+        \begin{column}{0.52\textwidth}
+            \begin{block}{Penalidade Progressiva Composta ($\Phi$)}
+                \begin{itemize}
+                    \item \textbf{Restrições por construção:} demanda $Q_k$, janela $S_k$, compatibilidade $a_{kj}=1$, indivisibilidade e segregação entre categorias.
+                    \item \textbf{Penalidade sobre déficit de memória ($\Delta_{\text{mem}}$) e excesso de pools ativos ($\Delta_{\text{pools}}$):}
+                    \begin{equation*}
+                        \Phi = 2{,}0 + 10{,}0\,\frac{\Delta_{\text{mem}}}{\overline{M}} + 2{,}0\,\Delta_{\text{pools}}
+                    \end{equation*}
+                    \item Como o custo normalizado pertence a $[0, 1]$ e $\Phi_{\text{base}} = 2{,}0 > 1{,}0$, toda solução factível domina estritamente qualquer inviável.
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.45\textwidth}
+            \begin{exampleblock}{Otimizações e Auditoria}
+                \begin{itemize}
+                    \item \textbf{\texttt{EvalContext}:} vetores indexados por inteiros e tabela de fragmentação $F$ em $O(|K|)$, sem alocação de dicionários densos no laço evolutivo.
+                    \item \textbf{Paridade exata:} ao encerrar, soluções factíveis são validadas contra \texttt{model.objective\_expressions}.
+                    \item \textbf{Inspeção e Diagnóstico:} grava mapa espacial com \textit{offsets}, cronograma por pool, \texttt{historico\_fitness} e \texttt{diagnose\_infeasibility}.
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==========================================
+% SEÇÃO 3: OPERADORES EVOLUTIVOS E CALIBRAÇÃO
+% ==========================================
+\section{Operadores Evolutivos e Protocolo Experimental}
+
+\begin{frame}{Operadores Genéticos Particionados por Categoria (\texttt{operators.py})}
+    \begin{table}
+        \centering
+        \scriptsize
+        \renewcommand{\arraystretch}{1.28}
+        \begin{tabular}{p{2.9cm} p{5.2cm} p{5.5cm}}
+            \toprule
+            \textbf{Cromossomo} & \textbf{Cruzamento (Modo \texttt{categoria\_ox})} & \textbf{Mutação (Modo \texttt{consolidada})} \\
+            \midrule
+            \texttt{pool\_chromo} & Alterna $50\%/50\%$ entre {bloco por categoria} (preserva consolidações) e cruzamento uniforme gene a gene ($a_{kj}=1$). & Reatribui operação $k$ com viés de $60\%$ para outro \textit{pool} compatível já ativo no indivíduo, reduzindo o total de \textit{pools} instalados. \\
+            \texttt{ops\_order\_chromo} & \textit{Order Crossover} (\texttt{OX1}) adaptado para \textit{multiset} com contagem de cotas em $O(|K|)$ via vetor de demandas. & Troca (\textit{swap}) ou inversão estritamente {intra-categoria}, o que elimina movimentos neutros entre categorias distintas. \\
+            \texttt{pool\_order\_chromo} & \texttt{OX1} clássico com percurso circular modular sem alocação extra de fatias. & Troca (\textit{swap}) ou inversão de subsegmento na prioridade espacial dos \textit{pools}. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    \vspace{0.12cm}
+    \begin{block}{Seleção e Dinâmica Populacional}
+        \footnotesize
+        \begin{itemize}
+            \item \textbf{Seleção por Torneio ($k=3$):} escolhe o progenitor de menor aptidão entre $3$ candidatos sorteados.
+            \item \textbf{Substituição Geracional sem Clonagem:} combina elite ($\text{taxa\_elitismo}$), nova prole e parcela dos piores ($\text{taxa\_piores}$); aceita $0{,}0$ para estudos de ablação. Variantes simples (\texttt{uniforme\_ox} e \texttt{simples}) permanecem configuráveis via JSON.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Parâmetros Padrão (\texttt{A-S10}) e Protocolo Experimental}
+    \begin{columns}[T,onlytextwidth]
+        \begin{column}{0.55\textwidth}
+            \begin{table}
+                \centering
+                \scriptsize
+                \setlength{\tabcolsep}{3pt}
+                \renewcommand{\arraystretch}{1.18}
+                \begin{tabular}{@{}l l p{3.1cm}@{}}
+                    \toprule
+                    \textbf{Parâmetro} & \textbf{Valor Padrão} & \textbf{Papel no Controle} \\
+                    \midrule
+                    \texttt{pop\_size} & $100$ & Tamanho da população \\
+                    \texttt{cruzamento.taxa} & $0{,}70$ & Recombinação de blocos \\
+                    \texttt{mutacao.taxa} & $0{,}50$ & Taxa global ($0{,}55$/$0{,}60$/$0{,}45$) \\
+                    \texttt{taxa\_elitismo} & $0{,}01$ ($1$ ind.) & Preservação da melhor estrutura \\
+                    \texttt{taxa\_piores} & $0{,}10$ ($10$ ind.) & Diversidade genética contínua \\
+                    \texttt{tol\_melhora} & $10^{-6}$ & Limiar de melhora significativa \\
+                    \texttt{max\_sem\_melhora} & $150$ ger. & Parada por estagnação (CLI) \\
+                    \texttt{max\_evaluations} & $3\,000$ aval. & Orçamento fixo nos comparativos \\
+                    \bottomrule
+                \end{tabular}
+            \end{table}
+        \end{column}
+
+        \begin{column}{0.45\textwidth}
+            \begin{block}{Bateria Completa (\texttt{testar\_configuracoes.py})}
+                \begin{itemize}
+                    \item \textbf{Escopo:} $8$ configurações JSON $\times$ $15$ instâncias $\times$ $30$ sementes (\texttt{601} a \texttt{630}).
+                    \item \textbf{Execuções:} $3\,120$ buscas executáveis nas $13$ instâncias aceitas + $480$ rejeições prévias nas $2$ estruturalmente inválidas.
+                    \item \textbf{Auditoria Externa:} \texttt{validar\_certificado} checa todas as restrições do MILP sobre toda solução factível retornada (sem falhas ou erros em $133{,}5\text{ s}$ totais).
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==========================================
+% SEÇÃO 4: RESULTADOS EXPERIMENTAIS E COMPARAÇÃO
+% ==========================================
+\section{Análise Experimental e Comparação com Solvers Exatos}
+
+\begin{frame}{Métricas de Avaliação e Cobertura da Bateria}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Qualidade da Solução e Gap Relativo}
+                Para comparar o método alternativo com a referência exata (Gurobi/SCIP), avaliamos em cada instância viável:
+                \begin{equation*}
+                    \text{Gap}_{\text{AG}} = \frac{Z_{\text{AG}} - Z_{\text{ref}}}{Z_{\text{ref}}} \times 100\%
+                \end{equation*}
+                \begin{itemize}
+                    \item $Z_{\text{ref}}$: ótimo global certificado ($Z^*$) pelos \textit{solvers} exatos.
+                    \item Inspeção de $(R, M, F)$ e validação de que não há violação da hierarquia $\lambda_R > \lambda_M > \lambda_F$.
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Resultados nas Instâncias Inviáveis e Inválidas}
+                \begin{itemize}
+                    \item \textbf{$8$ Instâncias Viáveis:} $240/240$ execuções factíveis na configuração padrão \texttt{A-S10} ($100\%$).
+                    \item \textbf{$5$ Instâncias Inviáveis ($1\,200$ buscas):} $0/30$ soluções factíveis em todas as $8$ configurações (nenhum falso factível).
+                    \item \textbf{$2$ Instâncias Estruturais ($480$ entradas):} rejeitadas preventivamente por \texttt{Instance.validate()} ($L_k > H$ e $J_k = \emptyset$).
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Convergência e Estabilidade do AG (\texttt{grande\_porte\_subotimo\_tempo})}
+    \begin{columns}[T]
+        \begin{column}{0.54\textwidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[
+                    width=\textwidth,
+                    height=5.2cm,
+                    xlabel={\scriptsize Gerações (semente \texttt{601}, orçamento de $3\,000$ avaliações)},
+                    ylabel={\scriptsize Melhor Aptidão},
+                    xmin=0, xmax=38,
+                    ymin=0.570, ymax=0.612,
+                    legend style={at={(0.97,0.97)}, anchor=north east, font=\tiny},
+                    grid=major,
+                    grid style={dashed, gray!30},
+                    title={\scriptsize \textbf{Curva Real de Convergência (\texttt{A-S10})}}
+                ]
+                \addplot[color=uspTeal, thick] coordinates {
+                    (0,0.607375) (4,0.607375) (5,0.596298) (8,0.596298)
+                    (9,0.583180) (13,0.583180) (14,0.579603) (15,0.575705)
+                    (38,0.575705)
+                };
+                \addplot[color=uspBlue, dashed, thick] coordinates {
+                    (0,0.583800) (38,0.583800)
+                };
+                \addplot[color=uspAmber, dotted, very thick] coordinates {
+                    (0,0.575705) (38,0.575705)
+                };
+                \legend{Melhor AG (\texttt{A-S10}), SCIP em $5\text{ s}$ ($0{,}583800$), Ótimo Gurobi ($0{,}575705$)}
+                \end{axis}
+            \end{tikzpicture}
+        \end{column}
+
+        \begin{column}{0.43\textwidth}
+            \begin{exampleblock}{Comportamento Observado}
+                \scriptsize
+                \begin{itemize}
+                    \item \textbf{Factibilidade imediata:} população inicial híbrida já nasce com soluções factíveis na geração $0$ ($0{,}607375$).
+                    \item \textbf{Superação rápida do SCIP:} na geração $9$ ($0{,}583180$), já supera a solução de $5\text{ s}$ do SCIP ($0{,}583800$).
+                    \item \textbf{Otimalidade na geração $15$:} atinge o ótimo global ($0{,}575705$) em $0{,}0353\text{ s}$ (média de convergência nas $30$ sementes: $0{,}0450\text{ s}$).
+                    \item \textbf{Estabilidade ($30$ sementes):} média de $0{,}583291 \pm 0{,}014278$ ($\text{Gap} = 1{,}32\%$), também inferior ao resultado do SCIP.
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Comparativo: Tempos e Melhor Solução (AG vs. Solvers Exatos)}
+    \small
+    \begin{table}
+        \centering
+        \scriptsize
+        \setlength{\tabcolsep}{4pt}
+        \renewcommand{\arraystretch}{1.28}
+        \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm} *{4}{>{\centering\arraybackslash}X}@{}}
+            \toprule
+            \textbf{Instância} & \textbf{Ótimo exato} & \textbf{Gurobi (s)} & \textbf{SCIP (s)} & \textbf{AG melhor} \\
+            \midrule
+            \texttt{instancia\_exemplo} & $0{,}734946$ & $0{,}0065$ & $0{,}0425$ & $0{,}734946$ \\
+            \texttt{viavel\_reuso\_temporal} & $0{,}575000$ & $0{,}0069$ & $0{,}0116$ & $0{,}575000$ \\
+            \texttt{viavel\_tradeoff\_ponderado} & $0{,}518417$ & $0{,}0222$ & $0{,}0509$ & $0{,}518417$ \\
+            \texttt{viavel\_fronteira\_capacidade} & $0{,}900000$ & $0{,}0011$ & $0{,}0023$ & $0{,}900000$ \\
+            \midrule
+            \texttt{grande\_porte\_denso} & $0{,}509172$ & $0{,}1923$ & $1{,}0323$ & $0{,}509172$ \\
+            \texttt{grande\_porte\_otimo} & $0{,}817481$ & $0{,}4796$ & $5{,}5634$ & $0{,}817481$ \\
+            \texttt{grande\_porte\_subotimo\_tempo} & $0{,}575705$ & $1{,}5772$ & $5{,}0001^*$ & $0{,}575705$ \\
+            \texttt{grande\_porte\_acima\_licenca} & $0{,}729006$ & $0{,}0226^\dagger$ & $0{,}1102$ & $0{,}729006$ \\
+            \bottomrule
+        \end{tabularx}
+    \end{table}
+    \vspace{0.12cm}
+    \footnotesize
+    \textit{Referência: valores ótimos certificados pelos solvers exatos. $^*$SCIP atingiu o limite de $5\text{ s}$ (Gap de $9{,}39\%$). }
+\end{frame}
+
+\begin{frame}{Comparativo: Estabilidade e Tempo do Algoritmo Genético}
+    \small
+    \begin{table}
+        \centering
+        \scriptsize
+        \setlength{\tabcolsep}{3.5pt}
+        \renewcommand{\arraystretch}{1.28}
+        \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.0cm} >{\centering\arraybackslash}p{2.7cm} *{3}{>{\centering\arraybackslash}X}@{}}
+            \toprule
+            \textbf{Instância} & \textbf{AG média $\pm$ DP} & \textbf{Gap (\%)} & \textbf{Convergência (s)} & \textbf{Tempo total (s)} \\
+            \midrule
+            \texttt{instancia\_exemplo} & $0{,}734946 \pm 0{,}000000$ & $0{,}00$ & $0{,}0006$ & $0{,}0270$ \\
+            \texttt{viavel\_reuso\_temporal} & $0{,}575000 \pm 0{,}000000$ & $0{,}00$ & $0{,}0006$ & $0{,}0450$ \\
+            \texttt{viavel\_tradeoff\_ponderado} & $0{,}518417 \pm 0{,}000000$ & $0{,}00$ & $0{,}0007$ & $0{,}0292$ \\
+            \texttt{viavel\_fronteira\_capacidade} & $0{,}900000 \pm 0{,}000000$ & $0{,}00$ & $0{,}0006$ & $0{,}0288$ \\
+            \midrule
+            \texttt{grande\_porte\_denso} & $0{,}509357 \pm 0{,}000481$ & $0{,}04$ & $0{,}0092$ & $0{,}1011$ \\
+            \texttt{grande\_porte\_otimo} & $0{,}820128 \pm 0{,}003538$ & $0{,}32$ & $0{,}0226$ & $0{,}0783$ \\
+            \texttt{grande\_porte\_subotimo\_tempo} & $0{,}583291 \pm 0{,}014278$ & $1{,}32$ & $0{,}0450$ & $0{,}0782$ \\
+            \texttt{grande\_porte\_acima\_licenca} & $0{,}729829 \pm 0{,}001100$ & $0{,}11$ & $0{,}0100$ & $0{,}0456$ \\
+            \bottomrule
+        \end{tabularx}
+    \end{table}
+    \vspace{0.16cm}
+    \begin{block}{Síntese da Configuração A-S10 ($240$ rodadas)}
+        \footnotesize
+        $240/240$ execuções factíveis ($100\%$), $192/240$ ótimos exatos ($80{,}0\%$), Gap médio global de $0{,}224\%$ e tempo médio de $0{,}054\text{ s}$.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Sensibilidade Paramétrica e Ablação ($8$ Configurações, $30$ Sementes)}
+    \begin{table}
+        \centering
+        \scriptsize
+        \setlength{\tabcolsep}{3pt}
+        \renewcommand{\arraystretch}{1.10}
+        \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.55cm} *{5}{>{\centering\arraybackslash}X}@{}}
+            \toprule
+            \textbf{Configuração} & \textbf{Fact. / Compl.} & \textbf{Ótimos} & \textbf{Gap geral} & \textbf{Gap instância crítica} & \textbf{Tempo médio (s)} \\
+            \midrule
+            \texttt{baseline} (\texttt{A-S10}) & $240/240$ & $192/240$ & $0{,}224\%$ & $1{,}32\%$ ($0{,}0450\text{ s}$) & $0{,}054$ \\
+            \texttt{mutacao\_baixa} ($p_m=0{,}25$) & $239/240$ & $187/239$ & $0{,}246\%$ & $1{,}49\%$ ($0{,}0396\text{ s}$) & $0{,}054$ \\
+            \texttt{mutacao\_alta} ($p_m=0{,}75$) & $240/240$ & $212/240$ & $0{,}122\%$ & $0{,}72\%$ ($0{,}0488\text{ s}$) & $0{,}056$ \\
+            \shortstack[l]{\texttt{cruzamento\_}\texttt{reduzido}\\($p_c=0{,}50$)} & $240/240$ & $191/240$ & $0{,}184\%$ & $0{,}93\%$ ($0{,}0355\text{ s}$) & $0{,}052$ \\
+            \texttt{sem\_elitismo} ($e=0{,}00$) & $240/240$ & $200/240$ & $0{,}293\%$ & $2{,}01\%$ ($0{,}0477\text{ s}$) & $0{,}055$ \\
+            \texttt{sem\_piores} ($w=0{,}00$) & $240/240$ & $200/240$ & $0{,}163\%$ & $0{,}92\%$ ($0{,}0442\text{ s}$) & $0{,}054$ \\
+            \texttt{explotativo} ($p_m=0{,}25$, $e=0{,}10$, $w=0$) & $240/240$ & $187/240$ & $0{,}134\%$ & $0{,}58\%$ ($0{,}0289\text{ s}$) & $0{,}051$ \\
+            \texttt{exploratorio} ($p_m=0{,}75$, $e=0$, $w=0{,}25$) & $239/240$ & $189/239$ & $0{,}359\%$ & $2{,}40\%$ ($0{,}0497\text{ s}$) & $0{,}057$ \\
+            \bottomrule
+        \end{tabularx}
+    \end{table}
+    \vspace{0.04cm}
+    \begin{block}{Principais Achados da Sensibilidade}
+        \scriptsize
+        \begin{itemize}
+            \setlength{\itemsep}{0.05em}
+            \item \textbf{Mutação alta consolidada ($0{,}122\%$)} atingiu o menor Gap médio global e $212/240$ ótimos ($30/30$ em \texttt{grande\_porte\_denso}).
+            \item \textbf{Regime explotativo} foi o mais estável em \texttt{grande\_porte\_subotimo\_tempo} (Gap de $0{,}58\%$, convergência em $0{,}0289\text{ s}$).
+            \item \textbf{Remover elitismo com excesso de piores} (\texttt{exploratorio}) degradou a instância difícil ($2{,}40\%$, $0/30$ ótimos).
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Análise Crítica: Solvers Exatos vs. Algoritmo Genético}
+    \begin{table}
+        \centering
+        \scriptsize
+        \renewcommand{\arraystretch}{1.28}
+        \begin{tabular}{p{3.0cm} p{5.1cm} p{5.4cm}}
+            \toprule
+            \textbf{Critério} & \textbf{Solvers Exatos (Gurobi / SCIP)} & \textbf{Método Alternativo (AG)} \\
+            \midrule
+            \textbf{Otimalidade} & Certifica ótimo global ($\text{Gap} = 0\%$) e prova inviabilidade matemática. & Igualou o ótimo nas $8$ viáveis (melhor busca), sem certificado formal. \\
+            \textbf{Escalabilidade} & Tempo cresce rápido com $H$ e simetrias ($5{,}56\text{ s}$ no SCIP em \texttt{grande\_porte\_otimo}). & $0{,}078\text{ s}$ totais em \texttt{grande\_porte\_otimo} ($6{,}1\times$ sobre Gurobi e $71{,}1\times$ sobre SCIP). \\
+            \textbf{Licenciamento} & Solver comercial exige licença acima de $2\,000$ variáveis. & Totalmente livre, apenas biblioteca padrão Python. \\
+            \textbf{Qualidade sob Limite} & Em \texttt{grande\_porte\_subotimo\_tempo} ($5\text{ s}$), SCIP fecha com $\text{Gap} = 9{,}39\%$. & Média de $0{,}583291$ supera o SCIP em apenas $0{,}0782\text{ s}$ ($63{,}9\times$ mais rápido). \\
+            \textbf{Aplicabilidade} & Dimensionamento definitivo (\textit{offline}) e \textit{benchmark} de referência. & Orçamento restrito de tempo, escala maior e \textit{warm-start} para MILP. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+% ==========================================
+% SEÇÃO 5: CONCLUSÕES E TRABALHOS FUTUROS
+% ==========================================
+\section{Conclusões, Impacto Prático e Trabalhos Futuros}
+
+\begin{frame}{Síntese das Conclusões do Projeto}
+    \begin{itemize}
+        \item \textbf{Modelagem e Solução Exata (Parte 1):} O MILP unificou reuso temporal ($4{,}29\times$), segregação por criticidade e empacotamento em SRAM heterogênea, com equivalência total entre Gurobi e SCIP nas $7$ instâncias fechadas em conjunto e diagnóstico imediato de $5$ regimes de inviabilidade.
+        \item \textbf{Desenvolvimento e Otimização do AG (Parte 2):} Codificação indireta em $3$ vetores, \texttt{EvalContext}, poda temporal com cache e \textit{Best-Fit} segregado em $3$ níveis garantiram $100\%$ de factibilidade ($240/240$ na configuração \texttt{A-S10}) e $0$ falhas na validação externa de certificados.
+        \item \textbf{Avaliação Comparativa Final:} O AG igualou o ótimo exato em todas as $8$ instâncias viáveis com \textit{gap} médio global de $0{,}224\%$ ($0{,}122\%$ com \texttt{mutacao\_alta}) em $0{,}054\text{ s}$ médios, superando o SCIP em tempo e qualidade nas instâncias mais acopladas.
+        \item \textbf{Complementaridade dos Métodos:} Solvers exatos fornecem o padrão-ouro para validação e pequeno/médio porte, enquanto o AG oferece escalabilidade sem restrições de licença.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Impacto Prático, Trabalhos Futuros e Aprendizados}
+    \small
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Benefício Industrial e Trabalhos Futuros}
+                \begin{itemize}
+                    \item \textbf{Aplicação Prática:} Alocação estática determinística para compiladores de microcontroladores, \textit{TinyML} na borda \cite{scherer2024} e sistemas de criticidade mista \cite{burns2017}.
+                    \item \textbf{Extensões do Modelo:}
+                    \begin{itemize}
+                        \item Relações de precedência (DAGs) e preempção entre tarefas.
+                        \item Múltiplas hierarquias de memória (Flash/SRAM/DRAM).
+                        \item Custos energéticos e latências por banco de SRAM \cite{pallister2014}.
+                        \item \textbf{Abordagem Híbrida:} Busca local (\textit{memetic}) e \textit{warm-start} para o MILP a partir das soluções do AG.
+                    \end{itemize}
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{exampleblock}{Aprendizados e Desafios da Equipe}
+                \begin{itemize}
+                    \item \textbf{Paridade Numérica:} Manter critérios $(R, M, F)$ e validação externa idênticos entre Gurobi, SCIP e AG eliminou divergências na comparação.
+                    \item \textbf{Desempenho do AG:} Pré-computar tabelas por inteiros (\texttt{EvalContext}), podar janelas temporais e particionar operadores por categoria reduziu o tempo médio de avaliação em mais de uma ordem de grandeza.
+                    \item \textbf{Calibração:} Operadores informados pelo domínio tornam a busca robusta mesmo sob orçamento curto de $3\,000$ avaliações.
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==========================================
+% SLIDE FINAL: REFERÊNCIAS
+% ==========================================
+\begin{frame}{Referências Bibliográficas}
+    \footnotesize
+    \begin{thebibliography}{9}
+        \bibitem{buttazzo2011}
+        G. C. Buttazzo, \emph{Hard Real-Time Computing Systems: Predictable Scheduling Algorithms and Applications}, 3rd ed. New York, NY, USA: Springer, 2011.
+
+        \bibitem{pallister2014}
+        J. Pallister, K. Eder, and S. J. Hollis, ``Optimizing the flash-RAM energy trade-off in deeply embedded systems,'' \emph{arXiv preprint arXiv:1406.0403}, Jun. 2014.
+
+        \bibitem{scherer2024}
+        M. Scherer \emph{et al.}, ``Deeploy: Enabling Energy-Efficient Deployment of Small Language Models on Heterogeneous Microcontrollers,'' \emph{IEEE Trans. Comput.-Aided Design Integr. Circuits Syst.}, vol. 43, no. 11, pp. 4009--4020, Nov. 2024.
+
+        \bibitem{burns2017}
+        A. Burns and R. Davis, ``Mixed Criticality Systems -- A Review,'' \emph{Dept. Comput. Sci., Univ. of York}, Tech. Rep., 2026.
+
+        \bibitem{enunciado}
+        SME 0110, ``Projeto de Otimização: O Problema do Empacotamento (Bin Packing),'' enunciado da disciplina, ICMC -- USP, 2026.
+    \end{thebibliography}
+\end{frame}
+
+\end{document}

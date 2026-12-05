@@ -1,0 +1,76 @@
+RESULTADOS DAS SIMULACOES
+==========================
+
+INSTANCIA
+horizon: 8
+demand: [3, 2, 2, 1]
+duration: [2, 3, 1, 2]
+memory: [12, 25, 7, 40]
+operation_category: ['comunicacao', 'critica', 'comunicacao', 'nao_critica']
+block_size: [8, 16, 32, 64, 8, 16, 32, 64, 8, 16, 32, 64]
+region_capacity: [128, 96, 64]
+category: ['comunicacao', 'comunicacao', 'comunicacao', 'comunicacao', 'critica', 'critica', 'critica', 'critica', 'nao_critica', 'nao_critica', 'nao_critica', 'nao_critica']
+weights: [0.6, 0.3, 0.1]
+max_pools: None
+
+ALGORITMO GENÉTICO
+------------------
+configuracao_nome: A-S10
+status: FEASIBLE
+motivo_encerramento: estagnacao
+runtime: 0.0969159160158597
+tempo_convergencia: 0.0006096659926697612
+geracao_convergencia: 0
+seed: 42
+pop_size: 100
+tol_melhora: 1e-06
+max_sem_melhora: 150
+crossover_rate: 0.7
+mutation_rate: 0.5
+elite_perc: 0.01
+worst_perc: 0.1
+generations: 150
+crossovers: 4734
+mutations: 6628
+avaliacoes_efetivas: 11446
+objective: 0.7349462365591398
+R: 288.0
+M: 112.0
+F: 68.0
+
+MAPA ESPACIAL (REGIOES DE SRAM)
+-------------------------------
+Regiao 0 (ATIVA [Categoria: comunicacao]): 16/128 bytes
+  -> Pool 1: 1 blocos x 16B = 16B (offset 0..15)
+Regiao 1 (ATIVA [Categoria: nao_critica]): 64/96 bytes
+  -> Pool 11: 1 blocos x 64B = 64B (offset 0..63)
+Regiao 2 (ATIVA [Categoria: critica]): 32/64 bytes
+  -> Pool 6: 1 blocos x 32B = 32B (offset 0..31)
+
+CRONOGRAMA TEMPORAL POR POOL
+----------------------------
+Pool 1 (bloco=16B, pico=1 blocos) | Ops associadas: [0, 2]
+  Ocupacao por periodo [0..7]: [1, 1, 1, 1, 1, 1, 1, 1]
+    Op 0 (s=12B): t in [0, 1]
+    Op 2 (s=7B): t in [2, 2]
+    Op 2 (s=7B): t in [3, 3]
+    Op 0 (s=12B): t in [4, 5]
+    Op 0 (s=12B): t in [6, 7]
+Pool 6 (bloco=32B, pico=1 blocos) | Ops associadas: [1]
+  Ocupacao por periodo [0..7]: [1, 1, 1, 1, 1, 1, 0, 0]
+    Op 1 (s=25B): t in [0, 2]
+    Op 1 (s=25B): t in [3, 5]
+Pool 11 (bloco=64B, pico=1 blocos) | Ops associadas: [3]
+  Ocupacao por periodo [0..7]: [1, 1, 0, 0, 0, 0, 0, 0]
+    Op 3 (s=40B): t in [0, 1]
+
+CONCLUSOES
+==========
+Solucao factivel encontrada pelo Algoritmo Genetico.
+Valor da funcao objetivo: 0.734946.
+Desempenho evolutivo: convergiu na geracao 0/150 em 0.000610 s (tempo total: 0.096916 s).
+Encerramento: parada antecipada na geracao 150 (150 geracoes sem melhora > 1e-06).
+Analise de capacidade (R e M): reservou R=288.0 B de 288 B disponiveis (100.0% da SRAM total) e ocupou M=112.0 B em pools (38.9% da capacidade ativada).
+Analise de fragmentacao (F): F=68.0 B acumulados em 8 execucoes (media de 8.50 B por execucao).
+Eficiencia de reutilizacao temporal: 140 B de demanda bruta acumulada atendidos com M=112.0 B de pools fisicos (fator de reuso temporal de 1.25x no horizonte H=8).
+

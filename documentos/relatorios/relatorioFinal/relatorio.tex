@@ -8,6 +8,7 @@
 \usepackage[brazilian]{babel}
 \usepackage{lmodern}
 \usepackage{microtype}
+\usepackage{url}
 
 % ----------------------------------------------------------
 % Matemática, tabelas e elementos gráficos
@@ -218,11 +219,11 @@
         {\large\bfseries\color{uspnavy} Autores}\par
         \vspace{0.35cm}
         \begin{tabularx}{\linewidth}{@{}Xr@{}}
-            Davi Gabriel Domingues & Nº USP: \textless inserir\textgreater \\
-            Arthur Domingues Rios & Nº USP: \textless inserir\textgreater \\
-            Matheus Vieira Fernandes & Nº USP: \textless inserir\textgreater \\
-            João Ricardo de Almeida Lustosa & Nº USP: \textless inserir\textgreater \\
-            Gabriel Phelippe Prado & Nº USP: \textless inserir\textgreater \\
+            Davi Gabriel Domingues & Nº USP: 15447497 \\
+            Arthur Domingues Rios & Nº USP: 13731751 \\
+            Matheus Vieira Fernandes & Nº USP: 14615993 \\
+            João Ricardo de Almeida Lustosa & Nº USP: 15463697 \\
+            Gabriel Phelippe Prado & Nº USP: 15453730 \\
         \end{tabularx}
         \vspace{0.75cm}
 
@@ -241,7 +242,7 @@
 \pagenumbering{arabic}
 
 \begin{abstract}
-Este trabalho propõe uma variante do Problema do Empacotamento (Bin Packing Problem -- BPP) aplicada à alocação de memória em sistemas embarcados. O modelo considera operações com demandas conhecidas e durações discretas, permitindo a reutilização temporal dos blocos de memória quando não houver sobreposição entre as execuções. Além de selecionar as classes de pools de memória e dimensionar a quantidade de blocos necessária em cada classe, a formulação empacota os pools em regiões de SRAM com capacidades possivelmente distintas. A solução exata será obtida por meio dos solvers Gurobi e SCIP, enquanto um método alternativo será desenvolvido para instâncias de maior porte. A comparação entre as abordagens considerará a qualidade das soluções, o tempo de processamento e o gap de otimalidade.
+Este trabalho propõe uma variante do Problema do Empacotamento (Bin Packing Problem -- BPP) aplicada à alocação de memória em sistemas embarcados. O modelo considera operações com demandas conhecidas e durações discretas, permitindo a reutilização temporal dos blocos de memória quando não houver sobreposição entre as execuções. Além de selecionar as classes de pools de memória e dimensionar a quantidade de blocos necessária em cada classe, a formulação empacota os pools em regiões de SRAM com capacidades possivelmente distintas. A solução exata foi obtida por meio dos solvers Gurobi e SCIP, enquanto um Algoritmo Genético com codificação indireta de três cromossomos e decodificação construtiva em duas etapas foi desenvolvido como método alternativo. A comparação entre as abordagens, conduzida em oito instâncias viáveis e sete inviáveis, considerou a qualidade das soluções, o tempo de processamento e o gap de otimalidade, mostrando que o Gurobi comprovou a otimalidade em todos os casos viáveis e o SCIP em sete deles, ao passo que o AG atingiu o ótimo exato em todas as instâncias viáveis ao longo de $30$ sementes, com tempos inferiores a $0{,}11\text{ s}$ e ganhos de velocidade de até $20$ vezes sobre o Gurobi e $64$ vezes sobre o SCIP no cenário mais restrito.
 \end{abstract}
 
 \clearpage
@@ -256,12 +257,12 @@ Sistemas embarcados e dispositivos de borda executam aplicações sob restriçõ
 Uma aplicação relevante desse problema está na implantação de modelos de aprendizado de máquina em microcontroladores. Tensores, ativações intermediárias e estruturas auxiliares podem ocupar regiões de memória distintas ao longo da execução e, quando seus períodos de utilização não se sobrepõem, podem compartilhar os mesmos blocos físicos. Trabalhos recentes sobre a implantação de modelos compactos em microcontroladores destacam a necessidade de considerar simultaneamente as características dos dados e as diferentes memórias disponíveis \cite{scherer2024}. De modo semelhante, a distribuição de código e dados entre memórias Flash e RAM envolve decisões de alocação submetidas a restrições rígidas de capacidade e consumo energético \cite{pallister2014}.
 
 \subsection{Relação com o Problema do Empacotamento}
-O Problema do Empacotamento clássico consiste em alocar itens indivisíveis em caixas de capacidade limitada, minimizando uma medida de custo, como o número de caixas utilizadas. O problema estudado neste relatório estende essa ideia ao considerar que o tamanho dos itens não é conhecido previamente. As operações representam demandas de uso de memória, os pools de memória representam itens cujo tamanho depende do número de blocos reservados e as regiões de SRAM representam as caixas do empacotamento.
+O Problema do Empacotamento (Bin Packing Problem -- BPP) clássico consiste em alocar itens indivisíveis em caixas de capacidade limitada, minimizando uma medida de custo, como o número de caixas utilizadas. O problema estudado neste relatório estende essa ideia ao considerar que o tamanho dos itens não é conhecido previamente. As operações representam demandas de uso de memória, os pools de memória representam itens cujo tamanho depende do número de blocos reservados e as regiões de SRAM representam as caixas do empacotamento.
 
 A formulação proposta não pretende reproduzir toda a complexidade de um escalonador de sistemas operacionais. Para manter o modelo compatível com o escopo do projeto e com as exigências do enunciado da disciplina \cite{enunciado}, as relações de precedência são removidas. As operações são, portanto, consideradas independentes, mas permanecem sujeitas a demandas, durações e a um horizonte de execução limitado. A reutilização temporal da memória continua representada pela possibilidade de operações que não são executadas simultaneamente compartilharem os mesmos blocos.
 
 \subsection{Objetivo do trabalho}
-O objetivo deste trabalho é desenvolver e avaliar um modelo de programação inteira mista capaz de determinar, simultaneamente, o escalonamento das operações, a classe de pool utilizada, a quantidade de blocos reservada e a região de SRAM destinada a cada pool. A formulação será investigada por meio de um solver comercial, de um solver livre e de um método alternativo, conforme requerido pelo enunciado.
+O objetivo deste trabalho é desenvolver e avaliar um modelo de programação inteira mista capaz de determinar, simultaneamente, o escalonamento das operações, a classe de pool utilizada, a quantidade de blocos reservada e a região de SRAM destinada a cada pool. A formulação foi investigada por meio de um solver comercial, de um solver livre e de um método alternativo, conforme requerido pelo enunciado.
 
 \section{Modelagem Matemática} \label{sec:modelagem}
 O problema é modelado como uma variante do BPP que combina reutilização temporal e dimensionamento endógeno dos itens. O tamanho de cada pool não é conhecido previamente, pois depende do pico de operações simultâneas que utilizam a classe correspondente. Além disso, como as regiões de SRAM podem possuir capacidades distintas, o empacotamento deve respeitar simultaneamente a capacidade física de cada região e a indivisibilidade dos pools.
@@ -523,7 +524,7 @@ A Tabela \ref{tab:resultados-gurobi} sintetiza as métricas obtidas pelo Gurobi 
 Nos cenários viáveis de pequeno e médio porte, o Gurobi convergiu para a solução ótima (\path{gap} $= 0{,}00\%$) em menos de $25\text{ ms}$. Destaca-se em \path{viavel_reuso_temporal} o fator de reutilização temporal de $4{,}29\times$ ($480\text{ B}$ de demanda bruta atendidos por $M=112\text{ B}$ em pools físicos, com fragmentação nula $F=0$ e desativação de uma região inteira de SRAM). Em \path{viavel_fronteira_capacidade}, o solver operou no limite estrito de saturação física ($R=M=288\text{ B}$, ocupando $100\%$ da SRAM instalada sem folga regional). Nas instâncias de grande porte com até $2000$ variáveis e restrições (\path{grande_porte_denso}, \path{grande_porte_otimo} e \path{grande_porte_subotimo_tempo}), o pré-processamento (\textit{presolve}), os cortes planos e as heurísticas primais do Gurobi permitiram provar a otimalidade global em no máximo $1{,}58\text{ s}$. Já a instância \path{grande_porte_acima_licenca} ($2172$ variáveis e $828$ restrições) tem seu nome motivado por ultrapassar o teto de $2000$ variáveis ou restrições da licença padrão de demonstração distribuída via \path{pip} (na qual o código reportaria \path{LICENSE_LIMIT}); com a licença acadêmica ativada no ambiente de testes, o Gurobi resolveu-a até a otimalidade (\path{OPTIMAL}) em apenas $0{,}0226\text{ s}$, obtendo $(R, M, F) = (768, 304, 128)$. Por fim, nas cinco instâncias matematicamente inviáveis, o Gurobi certificou a inviabilidade (\path{INFEASIBLE}) em tempo inferior a $4\text{ ms}$.
 
 \subsection{Análise do SCIP (Solver Livre)}
-A mesma bateria de instâncias foi submetida ao solver livre SCIP (via \path{PySCIPOpt} 6.x), preservando integralmente as variáveis, restrições, constantes de normalizacao e pesos da função objetivo. A Tabela \ref{tab:resultados-scip} apresenta os resultados obtidos pelo SCIP.
+A mesma bateria de instâncias foi submetida ao solver livre SCIP (via \path{PySCIPOpt} 6.x), preservando integralmente as variáveis, restrições, constantes de normalização e pesos da função objetivo. A Tabela \ref{tab:resultados-scip} apresenta os resultados obtidos pelo SCIP.
 
 \begin{table}[!htbp]
 \centering
@@ -573,30 +574,214 @@ A comparação direta entre Gurobi e SCIP permite extrair conclusões fundamenta
 \section{Método de Solução Alternativo}
 
 \subsection{Fundamentação Teórica}
-O BPP é um problema NP-difícil, de modo que a resolução exata pode se tornar custosa à medida que aumentam o número de operações, períodos, classes e regiões. Em cenários de sistemas embarcados, uma solução aproximada pode ser conveniente quando o tempo de resposta é mais relevante que a obtenção imediata de uma prova de otimalidade. Por esse motivo, será investigado um Algoritmo Genético como método alternativo, com o objetivo de produzir soluções factíveis em tempo computacional compatível com instâncias de maior porte.
+O BPP é um problema NP-difícil, de modo que a resolução exata pode se tornar custosa à medida que aumentam o número de operações, períodos, classes e regiões. Em cenários de sistemas embarcados, uma solução aproximada pode ser conveniente quando o tempo de resposta é mais relevante que a obtenção imediata de uma prova de otimalidade. Por esse motivo, foi investigado um Algoritmo Genético como método alternativo, com o objetivo de produzir soluções factíveis em tempo computacional compatível com instâncias de maior porte.
 
 \subsection{Representação das soluções}
-\begin{pendingbox}\small\itshape [A ser desenvolvida. A representação deverá codificar as decisões relativas ao início das operações e, quando necessário, à escolha das classes e das regiões. A codificação será definida de modo a atender à demanda de cada operação e permitir a verificação das restrições de capacidade e de segregação entre categorias.]\end{pendingbox}
+Para evitar a manipulação direta de matrizes esparsas de variáveis binárias e inteiras sujeitas a forte acoplamento temporal, adotou-se uma codificação indireta baseada em três cromossomos complementares, interpretados por um decodificador determinístico em duas etapas:
+
+\begin{enumerate}
+    \item \textbf{Cromossomo de atribuição de pools (\path{pool_chromo}):} vetor $\mathbf{p} = (p_1, p_2, \ldots, p_{|K|})$, em que cada gene $p_k \in J_k = \{j \in J \mid a_{kj} = 1\}$ seleciona diretamente um pool candidato compatível em tamanho ($c_{p_k} \geq s_k$) e categoria ($g(p_k) = g_{\text{op}}(k)$) para o tipo de operação $k \in K$. Essa estrutura define $x_{kj} = 1$ se $j = p_k$ e $x_{kj} = 0$ caso contrário, satisfazendo as restrições \eqref{eq:associacao} e \eqref{eq:compatibilidade}.
+
+    \item \textbf{Cromossomo de sequência operacional (\path{ops_order_chromo}):} permutação $\boldsymbol{\pi}_{\text{op}}$ de comprimento $\sum_{k \in K} Q_k$, contendo exatamente $Q_k$ ocorrências de cada tipo de operação $k \in K$. Ao intercalar as unidades individuais de demanda dos diferentes tipos, $\boldsymbol{\pi}_{\text{op}}$ determina a ordem de prioridade em que cada execução é inserida no horizonte discreto $P = \{0,1,\ldots,H-1\}$, garantindo o atendimento total da demanda na equação \eqref{eq:demanda}.
+
+    \item \textbf{Cromossomo de ordem de instalação espacial (\path{pool_order_chromo}):} permutação $\boldsymbol{\pi}_{\text{pool}}$ dos índices de $J$, definindo a sequência de empacotamento dos pools ativos ($n_j > 0$) nas regiões físicas de SRAM $b \in B$.
+\end{enumerate}
+
+A conversão de um indivíduo $(\mathbf{p}, \boldsymbol{\pi}_{\text{op}}, \boldsymbol{\pi}_{\text{pool}})$ nas variáveis originais do modelo ocorre em duas fases sequenciais:
+\begin{itemize}
+    \item \textbf{Escalonamento temporal e dimensionamento de blocos:} como pools distintos são temporalmente independentes, a fila $\boldsymbol{\pi}_{\text{op}}$ é particionada por pool atribuído e cada execução individual do tipo $k$ é alocada no instante admissível $t \in S_k = \{0,1,\ldots,H-L_k\}$ que minimiza o acréscimo no pico simultâneo do pool $j = p_k$, adotando o instante mais cedo como critério de desempate para favorecer o reuso temporal. Na avaliação evolutiva, a busca de janelas emprega poda antecipada (interrompendo a varredura ao encontrar ocupação nula ou ao atingir o melhor pico conhecido) associada a um cache limitado por sequência de pool ($32\,768$ entradas), preservando integralmente o resultado determinístico. Definidas as variáveis $u_{kjt}$, a quantidade mínima de blocos reservados em cada pool resulta diretamente da restrição \eqref{eq:pico}:
+    \begin{equation}
+        n_j = \max_{p \in P} \sum_{k \in K} \sum_{t \in S_k:\, t \leq p < t + L_k} u_{kjt}
+        \quad \forall j \in J.
+        \label{eq:ag-pico}
+    \end{equation}
+
+    \item \textbf{Alocação espacial via heurística \textit{Best-Fit} segregada:} os pools ativos ($n_j > 0$, com demanda física total de $c_j n_j$ bytes) são percorridos conforme a ordem induzida por $\boldsymbol{\pi}_{\text{pool}}$ e empacotados integralmente ($z_{jb} = 1$ e $n_{jb} = n_j$) nas regiões de SRAM segundo três níveis estritos de prioridade: (i) reaproveitar a região ativa da mesma categoria $g(j)$ com menor capacidade residual suficiente ($C_b^{\text{res}} \geq c_j n_j$); (ii) abrir a menor região vazia capaz de consolidar toda a carga ainda não alocada da categoria $g(j)$; ou (iii) na ausência desta, abrir a menor região vazia suficiente para $c_j n_j$. Essa regra assegura o cumprimento das restrições \eqref{eq:unica-regiao}--\eqref{eq:capacidade-regiao} e \eqref{eq:segregacao-categorias}. Para fins comparativos, a heurística clássica \textit{First-Fit} segregada também foi mantida como alternativa selecionável por arquivo de configuração.
+\end{itemize}
 
 \subsection{Estrutura do Algoritmo Genético}
-\begin{pendingbox}\small\itshape [A ser desenvolvida. Esta seção descreverá a população inicial, a função de aptidão, os mecanismos de seleção, cruzamento e mutação, o elitismo e o critério de parada. A função de aptidão deverá utilizar a mesma soma ponderada normalizada da Equação \eqref{eq:objetivo-ponderado}, além das penalizações necessárias para soluções inviáveis.]\end{pendingbox}
+Do ponto de vista computacional, o Algoritmo Genético foi implementado em Python (compatível com Python 3.9+ utilizando apenas a biblioteca padrão) segundo uma arquitetura modular análoga à da solução exata, separando representação e pré-cálculo (\path{representation.py}), decodificação e inspeção (\path{decoder.py}), operadores genéticos (\path{operators.py}), carregamento de perfis experimentais em JSON (\path{configuracao.py}), motor evolutivo (\path{geneticAlg.py}) e persistência de relatórios (\path{output.py}). A implementação reproduz a leitura das instâncias, a validação estrutural prévia (incluindo demanda estritamente positiva e verificação de \path{time_limit}) e as mesmas constantes de normalização $(\overline{R}, \overline{M}, \overline{F})$ dos solvers exatos para assegurar total isonomia na avaliação.
+
+Para atacar diretamente o custo computacional do laço evolutivo, construiu-se um contexto pré-computado (\path{EvalContext}) com vetores e matrizes indexados por inteiros (durações, limites de início, matriz $U_{jb}$, tabela de fragmentação $Q_k(c_j - s_k)$, pesos normalizados e listas de pools compatíveis ordenados por $c_j$). A avaliação rápida calcula $(R, M, F)$ de forma incremental (com $F$ em $O(|K|)$ e sem alocação de dicionários densos no laço principal), delegando a reconstrução do cronograma completo e a auditoria exata de paridade contra \path{objective_expressions} para o encerramento da busca. O módulo de saída grava nos arquivos JSON e TXT a configuração utilizada, a semente, o número de gerações e avaliações efetivas, o tempo e a geração de convergência, o \textit{gap} relativo frente à referência exata (quando disponível), o mapa espacial da SRAM, o cronograma temporal por pool e o histórico geracional da aptidão. Adicionalmente, scripts comparativos (\path{comparar_ag.py} e \path{testar_configuracoes.py}) executam rodadas sob orçamento fixo de avaliações efetivas com validação externa independente de certificados.
+
+Quanto à dinâmica de busca, o método evolutivo foi estruturado segundo um ciclo geracional configurável, articulando operadores particionados por categoria com estratégias de preservação tanto dos melhores indivíduos (elitismo) quanto de uma parcela dos piores, de modo a equilibrar convergência e diversidade genética:
+
+\begin{itemize}
+    \item \textbf{População inicial híbrida:} gerada sob semente fixa combinando $80\%$ de indivíduos aleatórios compatíveis (amostragem uniforme em $J_k$ para $\mathbf{p}$ e permutações aleatórias em $\boldsymbol{\pi}_{\text{op}}$ e $\boldsymbol{\pi}_{\text{pool}}$, promovendo diversidade) com $20\%$ de indivíduos inicializados de forma guiada (metade selecionando o menor bloco compatível para reduzir $F$ e metade aplicando consolidação de pools por categoria para fornecer soluções factíveis desde a geração zero em cenários com $P_{\max}$ restrito). A inicialização puramente aleatória permanece disponível como opção configurável.
+
+    \item \textbf{Função de aptidão (\textit{fitness}):} para manter equivalência com os solvers exatos, a avaliação de minimização utiliza exatamente a soma ponderada normalizada da equação \eqref{eq:objetivo-ponderado}, com os mesmos pesos $(\lambda_R, \lambda_M, \lambda_F) = (0{,}6,\, 0{,}3,\, 0{,}1)$ e constantes de normalização $(\overline{R}, \overline{M}, \overline{F})$, acrescida de um termo de penalidade $\Phi \geq 0$ para soluções inviáveis:
+    \begin{equation}
+        \text{Fitness}(\mathbf{p}, \boldsymbol{\pi}_{\text{op}}, \boldsymbol{\pi}_{\text{pool}}) =
+        \lambda_R \frac{R}{\overline{R}}
+        + \lambda_M \frac{M}{\overline{M}}
+        + \lambda_F \frac{F}{\overline{F}}
+        + \Phi.
+        \label{eq:ag-fitness}
+    \end{equation}
+
+    \item \textbf{Seleção:} utiliza-se seleção por torneio ($k = 3$ por padrão, configurável), sorteando subconjuntos de tamanho fixo da população e selecionando o indivíduo de menor valor de aptidão para reprodução.
+
+    \item \textbf{Operadores de cruzamento (\textit{crossover}):} aplicam-se operadores específicos à estrutura de cada cromossomo:
+    \begin{enumerate}
+        \item \emph{Cruzamento por bloco de categoria e uniforme} em \path{pool_chromo}, alternando com igual probabilidade ($p = 0{,}5$) entre a troca integral das atribuições de cada categoria (preservando consolidações bem-sucedidas) e o cruzamento uniforme gene a gene, mantendo $p_k \in J_k$ por construção (com a variante puramente uniforme disponível por configuração);
+        \item \emph{Order Crossover} (OX1) em \path{ops_order_chromo} e \path{pool_order_chromo}, copiando um segmento contíguo de um progenitor e preenchendo as posições remanescentes na ordem relativa do segundo por varredura circular modular, usando contagem de cotas em $O(|K|)$ via vetor de demandas para preservar exatamente a multiplicidade $Q_k$ de cada operação.
+    \end{enumerate}
+
+    \item \textbf{Operadores de mutação:} a variabilidade genética é mantida pela aplicação probabilística de três mecanismos complementares (mantendo-se também a variante simples sem viés como alternativa configurável):
+    \begin{enumerate}
+        \item \emph{Mutação com consolidação de pools}, que reatribui $p_k$ a outro candidato compatível em $J_k$ com viés de $60\%$ para pools compatíveis já ativos no próprio indivíduo, favorecendo a redução do número de pools instalados;
+        \item \emph{Mutação intra-categoria por troca e inversão} em $\boldsymbol{\pi}_{\text{op}}$, sorteando uma categoria com ao menos duas operações distintas e permutando dois elementos distintos ou revertendo apenas as posições pertencentes àquela categoria no subsegmento, evitando movimentos neutros entre categorias que nunca compartilham pools;
+        \item \emph{Mutação por troca e inversão} em $\boldsymbol{\pi}_{\text{pool}}$, permutando dois elementos ou revertendo a ordem de um subsegmento contíguo na prioridade espacial dos pools.
+    \end{enumerate}
+
+    \item \textbf{Elitismo:} uma parcela fixa dos indivíduos de menor valor de aptidão em cada geração é transferida diretamente para a população seguinte (sem clonagem redundante, visto que indivíduos armazenados na população não sofrem mutação \textit{in-place}). Como a melhor solução global e a melhor factível já são armazenadas separadamente ao longo da execução, o objetivo do elitismo é manter boas combinações genéticas ativas no conjunto da população para seleção e cruzamento nas gerações subsequentes, permitindo também desativação explícita ($e = 0$) nos estudos de ablação.
+
+    \item \textbf{Manutenção de diversidade (preservação dos piores):} em complemento ao elitismo, uma fração reduzida dos indivíduos de pior aptidão da geração atual também é transferida diretamente para a população seguinte (igualmente desativável com $w = 0$). Essa estratégia mantém combinações genéticas menos frequentes disponíveis para futuras recombinações, mitigando a perda prematura de diversidade e o estancamento em ótimos locais.
+
+    \item \textbf{Critérios de parada:} a execução é encerrada quando o limite máximo de tempo (\textit{time limit}) é atingido, quando se esgota o orçamento opcional de avaliações efetivas (\path{max_evaluations}), quando se completa o número máximo de gerações ou quando ocorre estagnação da melhor aptidão por um número predefinido de gerações consecutivas sem melhoria acima da tolerância (reiniciando o contador também na primeira transição para a região factível).
+\end{itemize}
 
 \subsection{Tratamento da inviabilidade}
-\begin{pendingbox}\small\itshape [A ser desenvolvida. Serão descritos os mecanismos utilizados para impedir ou penalizar soluções que violem o atendimento da demanda, o horizonte de execução, a compatibilidade entre operação e classe, a capacidade das regiões de SRAM ou a segregação entre categorias.]\end{pendingbox}
+O tratamento das restrições do modelo é dividido entre garantias estruturais impostas pela própria codificação e penalizações aplicadas durante a decodificação:
+
+\begin{itemize}
+    \item \textbf{Restrições garantidas por construção:} o atendimento integral das demandas \eqref{eq:demanda}, o respeito ao horizonte de execução ($t \in S_k$), a compatibilidade tamanho-categoria \eqref{eq:compatibilidade}, a indivisibilidade espacial dos pools \eqref{eq:unica-regiao} e a segregação entre categorias distintas \eqref{eq:segregacao-categorias} são assegurados pelo decodificador, uma vez que a heurística \textit{Best-Fit} segregada (assim como a opção \textit{First-Fit}) impede a inserção de um pool em qualquer região ocupada por outra categoria.
+
+    \item \textbf{Penalização de capacidade e limite de pools:} quando a alocação espacial não encontra região com capacidade residual suficiente para um ou mais pools ativos (gerando um déficit total de memória não alocada $\Delta_{\text{mem}} > 0$, em bytes) ou quando a quantidade de pools ativos ($n_j > 0$) excede o teto opcional ($\Delta_{\text{pools}} = \max\{0,\, |\{j \in J \mid n_j > 0\}| - P_{\max}\}$, que coincide exatamente com $\sum_{j \in J}\sum_{b \in B} z_{jb} - P_{\max}$ sempre que $\Delta_{\text{mem}} = 0$), a solução permanece na população mas recebe a penalidade composta:
+    \begin{equation}
+        \Phi = \Phi_{\text{base}} + w_{\text{mem}} \frac{\Delta_{\text{mem}}}{\overline{M}} + w_{\text{pool}} \Delta_{\text{pools}},
+        \label{eq:ag-penalidade}
+    \end{equation}
+    adotando-se $\Phi_{\text{base}} = 2{,}0$, $w_{\text{mem}} = 10{,}0$ e $w_{\text{pool}} = 2{,}0$. Como $\Phi_{\text{base}} > 1{,}0$, toda solução factível ($\Delta_{\text{mem}} = \Delta_{\text{pools}} = 0$, cujo objetivo normalizado situa-se em $[0, 1]$) possui aptidão estritamente melhor que qualquer solução inviável, enquanto os pesos $w_{\text{mem}}$ e $w_{\text{pool}}$ criam um gradiente monotônico que guia a evolução em direção à região factível. Um esquema legado baseado em pools exigidos (\path{pools_exigidos}) também permanece disponível por configuração para estudos comparativos.
+
+    \item \textbf{Validação prévia de instâncias:} assim como nos backends exatos, por meio de \path{Instance.validate()} em \path{model.py}, cenários estruturalmente inválidos são identificados e descartados antes do início do ciclo evolutivo, o que inclui inconsistências dimensionais ou de tipagem, durações superiores ao horizonte ($L_k > H$), demandas não positivas, ausência de pool compatível em tamanho e categoria ($J_k = \emptyset$) ou violação da combinação convexa hierárquica dos pesos ($\lambda_R > \lambda_M > \lambda_F \geq 0$ e $\lambda_R + \lambda_M + \lambda_F = 1$).
+\end{itemize}
 
 \subsection{Resultados Alcançados e Convergência}
-\begin{pendingbox}\small\itshape [A ser desenvolvida após a implementação. Serão analisados o tempo de execução, a evolução da melhor aptidão, a estabilidade entre diferentes execuções e a diferença entre a solução heurística e a melhor solução obtida pelos solvers ou pelos respectivos limites inferiores.]\end{pendingbox}
+Para avaliar o desempenho do Algoritmo Genético frente aos métodos exatos, o solver heurístico foi executado sobre todas as instâncias da bateria de testes, preservando exatamente os mesmos pesos $(\lambda_R, \lambda_M, \lambda_F) = (0{,}6,\, 0{,}3,\, 0{,}1)$ e constantes de normalização empregados no Gurobi e no SCIP. Em razão da natureza estocástica do método, o protocolo experimental adotou $30$ sementes aleatórias independentes (\path{601} a \path{630}) por instância e por configuração, sob orçamento fixo de $3\,000$ avaliações efetivas por busca, com verificação externa independente de todos os certificados factíveis retornados; fixando a população inicial em $100$ indivíduos, totalizaram-se $3\,120$ buscas executáveis nas $13$ instâncias aceitas pela validação prévia e $480$ rejeições prévias nas $2$ instâncias estruturalmente inválidas.
+
+A Tabela~\ref{tab:resultados-ag} sintetiza a qualidade das soluções obtidas pela configuração padrão (\path{A-S10}) nas oito instâncias viáveis em relação aos ótimos exatos, detalhando o desvio percentual (\textit{gap} empírico da média) e a composição dos critérios $(R, M, F)$; o \textit{baseline} \path{A-S10} apresenta taxa de cruzamento $p_c = 0{,}70$, taxa de mutação $p_m = 0{,}50$, fração de elitismo $e = 0{,}01$ e fração preservada dos piores $w = 0{,}10$.  Na sequência, a Tabela~\ref{tab:tempos-ag} contrapõe os tempos médios de convergência e de execução total do AG aos tempos dos solvers exatos, enquanto a Tabela~\ref{tab:sensibilidade-ag} apresenta a análise de sensibilidade paramétrica, a ablação dos mecanismos de retenção e o comportamento dos regimes operacionais nas instâncias de maior porte.
+
+\begin{table}[H]
+\centering
+\caption{Comparação entre as soluções exatas e o AG (\texttt{A-S10}) nas instâncias viáveis.}
+\label{tab:resultados-ag}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{2.5pt}
+\rowcolors{2}{tablealt}{white}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\ttfamily}X C{1.6cm} C{1.6cm} C{2.80cm} C{1.50cm} C{2.5cm}@{}}
+\toprule
+\textbf{Instância} & \shortstack{\textbf{Ótimo}\\\textbf{Exato}} & \shortstack{\textbf{Melhor}\\\textbf{AG}} & \shortstack{\textbf{Média AG}\\\textbf{($\pm$ DP)}} & \shortstack{\textbf{Gap AG}\\\textbf{(\%)}} & $(R,M,F)_{\text{AG}}$ \\
+\midrule
+\path{instancia_exemplo} & $0{,}734946$ & $0{,}734946$ & $0{,}734946 \pm 0{,}000000$ & $0{,}00$ & $(288, 112, 68)$ \\
+\path{viavel_reuso_temporal} & $0{,}575000$ & $0{,}575000$ & $0{,}575000 \pm 0{,}000000$ & $0{,}00$ & $(128, 112, 0)$ \\
+\path{viavel_tradeoff_ponderado} & $0{,}518417$ & $0{,}518417$ & $0{,}518417 \pm 0{,}000000$ & $0{,}00$ & $(224, 128, 170)$ \\
+\path{viavel_fronteira_capacidade} & $0{,}900000$ & $0{,}900000$ & $0{,}900000 \pm 0{,}000000$ & $0{,}00$ & $(288, 288, 0)$ \\
+\midrule
+\path{grande_porte_denso} & $0{,}509172$ & $0{,}509172$ & $0{,}509357 \pm 0{,}000481$ & $0{,}04$ & $(480, 472, 311)$ \\
+\path{grande_porte_otimo} & $0{,}817481$ & $0{,}817481$ & $0{,}820128 \pm 0{,}003538$ & $0{,}32$ & $(584, 520, 425)$ \\
+\path{grande_porte_subotimo_tempo} & $0{,}575705$ & $0{,}575705$ & $0{,}583291 \pm 0{,}014278$ & $1{,}32$ & $(524, 468, 238)$ \\
+\path{grande_porte_acima_licenca} & $0{,}729006$ & $0{,}729006$ & $0{,}729829 \pm 0{,}001100$ & $0{,}11$ & $(768, 304, 128)$ \\
+\bottomrule
+\end{tabularx}
+\vspace{3pt}
+\parbox{\textwidth}{\raggedright\scriptsize Nota: \textbf{Gap AG} calculado sobre a média das $30$ sementes em relação ao ótimo exato; $(R,M,F)_{\text{AG}}$ refere-se ao melhor indivíduo encontrado (coincidente com o ótimo global nas oito instâncias).}
+\end{table}
+
+Na bateria viável, a configuração padrão \path{A-S10} obteve $100\%$ de factibilidade ($240/240$ buscas válidas, com $0$ falhas na auditoria externa de certificados) e igualou o ótimo global exato em todas as oito instâncias ao considerar a melhor solução encontrada, reproduzindo exatamente os respectivos vetores $(R, M, F)$. Nos quatro cenários de pequeno e médio porte (\path{instancia_exemplo}, \path{viavel_reuso_temporal}, \path{viavel_tradeoff_ponderado} e \path{viavel_fronteira_capacidade}), o AG atingiu o ótimo exato em $100\%$ das sementes ($30/30$ cada, desvio padrão nulo), inclusive sob o limite restrito de \path{max_pools=3} e na fronteira de saturação de $100\%$ da SRAM. Nas instâncias de grande porte, manteve \textit{gap} médio inferior a $0{,}35\%$ em \path{grande_porte_denso} ($0{,}04\%$, $26/30$ ótimos), \path{grande_porte_acima_licenca} ($0{,}11\%$, $19/30$ ótimos) e \path{grande_porte_otimo} ($0{,}32\%$, $19/30$ ótimos). Em \path{grande_porte_subotimo_tempo} ($8/30$ ótimos, \textit{gap} médio de $1{,}32\%$), a própria média das $30$ execuções ($0{,}583291$) superou a solução obtida pelo SCIP sob limite de $5\text{ s}$ ($0{,}583800$, \textit{gap} de $9{,}39\%$). Consolidando as $240$ rodadas viáveis, o \textit{gap} médio geral foi de $0{,}224\%$ (desvio padrão de $0{,}9775\text{ p.p.}$), com $192/240$ execuções ($80{,}0\%$) atingindo a otimalidade global. Ademais, nas cinco instâncias matematicamente inviáveis, nenhuma das $1\,200$ buscas realizadas entre todas as configurações produziu falso factível ($0/30$ em todos os casos), e as duas instâncias estruturalmente inválidas foram rejeitadas na validação prévia.
+
+\begin{table}[H]
+\centering
+\caption{Comparação dos tempos médios de execução entre os solvers exatos e o AG (\texttt{A-S10}).}
+\label{tab:tempos-ag}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{3pt}
+\rowcolors{2}{tablealt}{white}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\ttfamily\footnotesize}X C{2cm} C{2cm} C{3cm} C{3cm}@{}}
+\toprule
+\textbf{Instância} & \shortstack{\textbf{Gurobi}\\\textbf{(s)}} & \shortstack{\textbf{SCIP}\\\textbf{(s)}} & \shortstack{\textbf{AG Converg.}\\\textbf{Média (s)}} & \shortstack{\textbf{AG Total}\\\textbf{Média (s)}} \\
+\midrule
+\path{instancia_exemplo} & $0{,}0065$ & $0{,}0425$ & $0{,}0006$ & $0{,}0270$ \\
+\path{viavel_reuso_temporal} & $0{,}0069$ & $0{,}0116$ & $0{,}0006$ & $0{,}0450$ \\
+\path{viavel_tradeoff_ponderado} & $0{,}0222$ & $0{,}0509$ & $0{,}0007$ & $0{,}0292$ \\
+\path{viavel_fronteira_capacidade} & $0{,}0011$ & $0{,}0023$ & $0{,}0006$ & $0{,}0288$ \\
+\midrule
+\path{grande_porte_denso} & $0{,}1923$ & $1{,}0323$ & $0{,}0092$ & $0{,}1011$ \\
+\path{grande_porte_otimo} & $0{,}4796$ & $5{,}5634$ & $0{,}0226$ & $0{,}0783$ \\
+\path{grande_porte_subotimo_tempo} & $1{,}5772$ & $5{,}0001^*$ & $0{,}0450$ & $0{,}0782$ \\
+\path{grande_porte_acima_licenca} & $0{,}0226$ & $0{,}1102$ & $0{,}0100$ & $0{,}0456$ \\
+\bottomrule
+\multicolumn{5}{@{}l@{}}{\scriptsize $^*$Execução interrompida pelo limite de tempo de $5{,}0\text{ s}$ (solução subótima com \textit{gap} de $9{,}39\%$).}
+\end{tabularx}
+\end{table}
+
+A Tabela~\ref{tab:tempos-ag} evidencia a mudança de regime computacional entre as abordagens exatas e a meta-heurística. Nas instâncias de pequeno e médio porte, o Gurobi encerra com prova de otimalidade em $0{,}0011\text{ s}$ a $0{,}0222\text{ s}$, enquanto o AG já localiza o ótimo global em menos de $1\text{ ms}$ ($0{,}0006\text{ s}$ a $0{,}0007\text{ s}$ de convergência média) e consome entre $0{,}0270\text{ s}$ e $0{,}0450\text{ s}$ apenas para integralizar o orçamento fixo de $3\,000$ avaliações. Em contrapartida, nos cenários de grande porte com forte acoplamento temporal, as otimizações do decodificador (contexto pré-computado \path{EvalContext}, poda antecipada de janelas e cache por sequência de pool) mantiveram o tempo médio total do AG entre $0{,}0456\text{ s}$ e $0{,}1011\text{ s}$ ($0{,}054\text{ s}$ na média global das oito instâncias viáveis). Em \path{grande_porte_otimo}, o AG convergiu em $0{,}0226\text{ s}$ e concluiu as $3\,000$ avaliações em $0{,}0783\text{ s}$, sendo aproximadamente $6{,}1\times$ mais rápido que o Gurobi ($0{,}4796\text{ s}$) e $71{,}1\times$ mais rápido que o SCIP ($5{,}5634\text{ s}$). Em \path{grande_porte_subotimo_tempo}, o AG completou a busca em $0{,}0782\text{ s}$ ($20{,}2\times$ mais rápido que o Gurobi e $63{,}9\times$ mais rápido que o limite de $5{,}0\text{ s}$ do SCIP), sem depender de solver comercial nem sofrer restrições de licenciamento como em \path{grande_porte_acima_licenca}.
+
+\begin{table}[H]
+\centering
+\caption{Análise de sensibilidade, ablação de mecanismos e regimes operacionais do AG ($30$ sementes, $3\,000$ avaliações).}
+\label{tab:sensibilidade-ag}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{2.5pt}
+\rowcolors{2}{tablealt}{white}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X C{4.0cm} C{1.4cm} C{2.8cm} C{1.20cm} C{1.05cm}@{}}
+\toprule
+\textbf{Configuração} & \textbf{Parâmetros} & \shortstack{\textbf{Melhor}\\\textbf{Obj.}} & \shortstack{\textbf{Média Obj.}\\\textbf{($\pm$ DP)}} & \shortstack{\textbf{Gap}\\\textbf{(\%)}} & \shortstack{\textbf{Conv.}\\\textbf{(s)}} \\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{Instância:} \path{grande_porte_denso} \textit{(Ótimo exato: $0{,}509172$)}} \\
+Padrão (\textit{baseline}) & $(0{,}70,\, 0{,}50,\, 0{,}01,\, 0{,}10)$ & $0{,}509172$ & $0{,}509357 \pm 0{,}000481$ & $0{,}04$ & $0{,}0092$ \\
+Mutação baixa & $p_m = 0{,}25$ & $0{,}509172$ & $0{,}509264 \pm 0{,}000353$ & $0{,}02$ & $0{,}0088$ \\
+Mutação alta & $p_m = 0{,}75$ & $0{,}509172$ & $0{,}509172 \pm 0{,}000000$ & $0{,}00$ & $0{,}0100$ \\
+Cruzamento reduzido & $p_c = 0{,}50$ & $0{,}509172$ & $0{,}509264 \pm 0{,}000353$ & $0{,}02$ & $0{,}0088$ \\
+Ablação: sem elitismo & $e = 0{,}00$ & $0{,}509172$ & $0{,}509311 \pm 0{,}000425$ & $0{,}03$ & $0{,}0096$ \\
+Ablação: sem piores & $w = 0{,}00$ & $0{,}509172$ & $0{,}509264 \pm 0{,}000353$ & $0{,}02$ & $0{,}0099$ \\
+Regime explotativo & $p_m = 0{,}25,\, e = 0{,}10,\, w = 0$ & $0{,}509172$ & $0{,}509357 \pm 0{,}000481$ & $0{,}04$ & $0{,}0076$ \\
+Regime exploratório & $p_m = 0{,}75,\, e = 0,\, w = 0{,}25$ & $0{,}509172$ & $0{,}509311 \pm 0{,}000425$ & $0{,}03$ & $0{,}0111$ \\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{Instância:} \path{grande_porte_subotimo_tempo} \textit{(Ótimo exato: $0{,}575705$)}} \\
+Padrão (\textit{baseline}) & $(0{,}70,\, 0{,}50,\, 0{,}01,\, 0{,}10)$ & $0{,}575705$ & $0{,}583291 \pm 0{,}014278$ & $1{,}32$ & $0{,}0450$ \\
+Mutação baixa & $p_m = 0{,}25$ & $0{,}575705$ & $0{,}584279 \pm 0{,}017474$ & $1{,}49$ & $0{,}0396$ \\
+Mutação alta & $p_m = 0{,}75$ & $0{,}575705$ & $0{,}579843 \pm 0{,}012580$ & $0{,}72$ & $0{,}0488$ \\
+Cruzamento reduzido & $p_c = 0{,}50$ & $0{,}575705$ & $0{,}581081 \pm 0{,}012352$ & $0{,}93$ & $0{,}0355$ \\
+Ablação: sem elitismo & $e = 0{,}00$ & $0{,}575705$ & $0{,}587279 \pm 0{,}019873$ & $2{,}01$ & $0{,}0477$ \\
+Ablação: sem piores & $w = 0{,}00$ & $0{,}575705$ & $0{,}580973 \pm 0{,}012741$ & $0{,}92$ & $0{,}0442$ \\
+Regime explotativo & $p_m = 0{,}25,\, e = 0{,}10,\, w = 0$ & $0{,}575705$ & $0{,}579034 \pm 0{,}004563$ & $0{,}58$ & $0{,}0289$ \\
+Regime exploratório & $p_m = 0{,}75,\, e = 0,\, w = 0{,}25$ & $0{,}576874$ & $0{,}589543 \pm 0{,}014192$ & $2{,}40$ & $0{,}0497$ \\
+\bottomrule
+\end{tabularx}
+\vspace{3pt}
+\parbox{\textwidth}{\raggedright\scriptsize Nota: $(p_c,\, p_m,\, e,\, w)$ denota taxa de cruzamento, taxa de mutação, fração de elitismo e fração preservada dos piores; na linha padrão estão explicitados os valores-base e nas demais apenas os parâmetros modificados em relação ao padrão. \textbf{Conv.} = tempo médio até o melhor indivíduo factível.}
+\end{table}
+
+Os resultados da Tabela~\ref{tab:sensibilidade-ag} e da síntese global das oito configurações revelam o papel de cada mecanismo sob orçamento restrito ($3\,000$ avaliações):
+\begin{itemize}
+    \item \textbf{Efeito da taxa de mutação e do cruzamento:} o aumento da mutação para $p_m = 0{,}75$ (\path{mutacao_alta}) produziu o menor \textit{gap} médio global entre todas as variantes ($0{,}122\%$ nas $240$ rodadas viáveis, com $212/240$ ótimos globais exatos e $30/30$ ótimos em \path{grande_porte_denso}), reduzindo também o \textit{gap} em \path{grande_porte_subotimo_tempo} para $0{,}72\%$. Como a mutação consolidada atua intra-categoria e com viés de $60\%$ para pools ativos, taxas mais elevadas aceleram a descoberta de consolidações sem destruir boas associações. Já a redução da mutação para $p_m = 0{,}25$ (\path{mutacao_baixa}) elevou o \textit{gap} médio em \path{grande_porte_subotimo_tempo} para $1{,}49\%$ e resultou em $1$ execução infactível em \path{grande_porte_otimo} ($239/240$ factíveis no geral). A redução do cruzamento para $p_c = 0{,}50$ melhorou pontualmente o \textit{gap} em \path{grande_porte_subotimo_tempo} ($0{,}93\%$) e no conjunto geral ($0{,}184\%$).
+    \item \textbf{Ablação de elitismo e preservação dos piores:} a remoção do elitismo ($e = 0$) manteve a capacidade de encontrar ótimos em instâncias mais fáceis, mas degradou a consistência em \path{grande_porte_subotimo_tempo}, elevando o \textit{gap} médio de $1{,}32\%$ para $2{,}01\%$ e o desvio padrão para $0{,}019873$ (\textit{gap} global de $0{,}293\%$). Por outro lado, desativar a retenção dos piores ($w = 0$) reduziu o \textit{gap} médio global de $0{,}224\%$ para $0{,}163\%$ ($0{,}92\%$ em \path{grande_porte_subotimo_tempo}), indicando que, com inicialização híbrida e operadores particionados por categoria, a população já mantém diversidade suficiente sem precisar reintroduzir $10\%$ dos piores indivíduos a cada geração sob orçamento curto.
+    \item \textbf{Regimes explotativo versus exploratório:} o regime explotativo ($p_m = 0{,}25$, $e = 0{,}10$, $w = 0$) alcançou o melhor equilíbrio em \path{grande_porte_subotimo_tempo}, obtendo o menor \textit{gap} médio ($0{,}58\%$), menor dispersão ($\pm 0{,}004563$) e convergência mais rápida ($0{,}0289\text{ s}$), além do menor \textit{gap} na síntese das três instâncias difíceis ($0{,}293\%$ contra $0{,}559\%$ do padrão) e $0{,}134\%$ no conjunto geral. Em contraste, o regime exploratório extremo ($p_m = 0{,}75$, $e = 0$, $w = 0{,}25$) obteve o pior desempenho médio ($0{,}359\%$ global, $2{,}40\%$ e $0/30$ ótimos em \path{grande_porte_subotimo_tempo}, além de $29/30$ factíveis em \path{grande_porte_otimo}), confirmando que eliminar completamente o elitismo enquanto se reserva um quarto da população para os piores indivíduos compromete o refinamento intensivo dentro de $3\,000$ avaliações.
+\end{itemize}
 
 \section{Conclusão}
 
 \subsection{Resumo das Contribuições}
-\begin{pendingbox}\small\itshape [A ser desenvolvida após a conclusão dos experimentos. A seção deverá sintetizar a formulação, as implementações, os resultados dos dois solvers e o desempenho do método alternativo, sem antecipar conclusões que ainda não tenham sido verificadas experimentalmente.]\end{pendingbox}
+Este trabalho desenvolveu e avaliou uma formulação matemática completa de Programação Linear Inteira Mista (MILP) para a variante do Problema do Empacotamento com reutilização temporal, dimensionamento endógeno de blocos, indivisibilidade espacial e segregação de criticidade em regiões heterogêneas de SRAM. O modelo foi implementado sob uma base compartilhada de leitura, validação estrutural e normalização ponderada $(\lambda_R, \lambda_M, \lambda_F) = (0{,}6,\, 0{,}3,\, 0{,}1)$ em dois backends exatos (Gurobi e SCIP) e em uma meta-heurística própria baseada em Algoritmo Genético (implementada exclusivamente com a biblioteca padrão do Python 3.9+).
+
+Do ponto de vista algorítmico, o método alternativo introduziu uma codificação indireta em três cromossomos acoplada a um decodificador determinístico em duas etapas (escalonamento temporal com poda antecipada e cache limitado por sequência de pool + empacotamento espacial \textit{Best-Fit} segregado em três níveis), além de inicialização híbrida, cruzamento por bloco de categoria e mutação consolidada intra-categoria sobre contexto pré-computado (\path{EvalContext}). Todos os métodos foram verificados em uma bateria de $15$ instâncias cobrindo cenários de otimalidade em pequeno/médio porte, casos densos de grande porte, limite de licenciamento e sete regimes distintos de inviabilidade matemática e estrutural.
 
 \subsection{Avaliação dos Métodos Aplicados}
-\begin{pendingbox}\small\itshape [A ser desenvolvida. Serão discutidas as vantagens e limitações da solução exata e da meta-heurística, considerando a qualidade das soluções, o tempo de processamento, a escalabilidade e a capacidade de fornecer certificados de otimalidade.]\end{pendingbox}
+Os experimentos demonstraram complementaridade clara entre a abordagem exata e a meta-heurística, permitindo sintetizar suas vantagens e limitações segundo quatro critérios:
+
+\begin{itemize}
+    \item \textbf{Qualidade e certificados de otimalidade:} o Gurobi e o SCIP coincidiram integralmente em objetivos e critérios $(R, M, F)$ nas instâncias resolvidas até a otimalidade, com a vantagem decisiva de fornecerem certificados matemáticos de otimalidade global (\textit{gap} $= 0{,}00\%$) e prova formal de inviabilidade nos cenários impossíveis. O Algoritmo Genético atingiu exatamente os mesmos ótimos globais nas oito instâncias viáveis com a configuração padrão \path{A-S10}, mantendo \textit{gap} médio global de apenas $0{,}224\%$ ($0{,}122\%$ com \path{mutacao_alta}) sob $3\,000$ avaliações e sem nenhum falso factível nas instâncias inviáveis, embora sem capacidade intrínseca de provar otimalidade ou certificar inviabilidade.
+    \item \textbf{Tempo de processamento e escalabilidade:} em instâncias de pequeno e médio porte, o Gurobi resolveu todos os casos em menos de $25\text{ ms}$, superando o tempo total de orçamento fixo do AG. Contudo, com o crescimento do horizonte e do acoplamento combinatório, os solvers exatos sofrem com simetrias temporais na árvore de \textit{Branch-and-Bound}: o SCIP levou $5{,}56\text{ s}$ em \path{grande_porte_otimo} e atingiu o limite de $5{,}00\text{ s}$ com \textit{gap} de $9{,}39\%$ em \path{grande_porte_subotimo_tempo}, enquanto o Gurobi exigiu $1{,}58\text{ s}$ neste último cenário. Nessas mesmas instâncias, o AG otimizado executou todo o ciclo de $3\,000$ avaliações em menos de $0{,}08\text{ s}$ médios (convergindo em $0{,}023\text{ s}$ e $0{,}045\text{ s}$), com vantagem de até uma ordem de grandeza sobre o Gurobi e superioridade tanto em tempo quanto em qualidade frente ao SCIP limitado por tempo.
+    \item \textbf{Dependências e licenciamento:} enquanto o Gurobi depende de licença comercial ou acadêmica para modelos com mais de $2\,000$ variáveis ou restrições (como ocorreu em \path{grande_porte_acima_licenca}), o SCIP e o Algoritmo Genético são totalmente livres; em particular, o AG não requer bibliotecas de terceiros nem compilação de solvers externos.
+    \item \textbf{Sensibilidade paramétrica:} a análise comparativa mostrou que operadores informados pelo domínio (particionamento intra-categoria e consolidação de pools) reduzem significativamente a sensibilidade a hiperparâmetros, embora a remoção conjunta do elitismo e o excesso de retenção de indivíduos ruins prejudiquem a convergência em instâncias altamente acopladas sob orçamentos reduzidos.
+\end{itemize}
 
 \subsection{Trabalhos Futuros}
-\begin{pendingbox}\small\itshape [Como extensões, poderão ser incorporadas relações de precedência, preempção, múltiplos recursos, restrições bidimensionais ou tridimensionais e custos energéticos associados às diferentes regiões de memória. Essas extensões não fazem parte do modelo principal deste relatório.]\end{pendingbox}
+Como extensões naturais da formulação e dos algoritmos apresentados, destacam-se a incorporação de relações de precedência entre operações (grafos acíclicos direcionados de dependências), suporte a preempção ou migração controlada de buffers, múltiplos recursos concorrentes de memória (como Flash e hierarquias de SRAM/DRAM), modelagem de custos energéticos e latências diferenciadas por região física e, no contexto da meta-heurística, o acoplamento híbrido com busca local (\textit{memetic algorithm}) ou o aquecimento inicial (\textit{warm-start}) de solvers MILP a partir das soluções factíveis geradas rapidamente pelo Algoritmo Genético.
 
 % Referências Bibliográficas (Padrão IEEE)
 \clearpage
