@@ -4,7 +4,7 @@ Este trabalho tem como objetivo aprofundar o conhecimento em otimização inteir
 
 ## Solução exata
 
-O arquivo `solucaoExata/codigos/main.py` implementa a formulação descrita em `documentos/relatorios/relatorioFinal/relatorio.tex`. A instância considera operações com demanda e duração, classes de memory pools e regiões de SRAM. O modelo decide a classe, o início das operações, a quantidade de blocos, a região de cada pool e as regiões utilizadas.
+O arquivo `solucaoExata/codigos/main.py` implementa a formulação descrita em `documentos/relatorios/relatorioFinal/compilacaoOverleaf/relatorio.tex`. A instância considera operações com demanda e duração, classes de memory pools e regiões de SRAM. O modelo decide a classe, o início das operações, a quantidade de blocos, a região de cada pool e as regiões utilizadas.
 
 A função objetivo minimiza a soma ponderada normalizada de capacidade reservada (`R`), memória ocupada (`M`) e fragmentação (`F`), com pesos `(0.6, 0.3, 0.1)`.
 
@@ -117,7 +117,8 @@ Os tempos de execução dependem do computador, das versões dos solvers e da li
 ## Documentação acadêmica
 
 - [documentos/Enunciado.pdf](documentos/Enunciado.pdf): enunciado do projeto;
-- [documentos/relatorios/relatorioFinal/relatorio.tex](documentos/relatorios/relatorioFinal/relatorio.tex): fonte LaTeX do relatório técnico da modelagem e da resolução;
+- [documentos/relatorios/relatorioFinal/compilacaoOverleaf/relatorio.tex](documentos/relatorios/relatorioFinal/compilacaoOverleaf/relatorio.tex): fonte LaTeX do relatório técnico da modelagem e da resolução;
+- [documentos/relatorios/relatorioFinal/relatorioProjetoProgMat.pdf](documentos/relatorios/relatorioFinal/relatorioProjetoProgMat.pdf): versão compilada em PDF do relatório técnico final;
 - `documentos/relatorios/relatorioRascunhosPreliminares/`: versões preliminares e materiais de apoio do relatório;
 - `documentos/apresentacoes/`: apresentações do projeto (Entregas 1 e 2).
 
