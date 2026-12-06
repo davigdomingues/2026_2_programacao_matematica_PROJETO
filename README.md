@@ -45,8 +45,8 @@ O comando `python3 -m main` não é válido na raiz, pois não existe um módulo
 #### Versões recomendadas
 
 - Python 3.10 ou superior;
-- Gurobi 11.x, com uma instalação de `gurobipy` compatível com a versão do Python;
-- PySCIPOpt 5.x, com uma instalação do SCIP compatível com a versão do Python.
+- Gurobi 13.x (ou 11.x+), com uma instalação de `gurobipy` compatível com a versão do Python;
+- PySCIPOpt 6.x (ou 5.x+), com uma instalação do SCIP compatível com a versão do Python.
 
 As versões de Gurobi e PySCIPOpt não são fixadas em um arquivo de dependências neste repositório. Portanto, deve-se confirmar a compatibilidade entre as versões instaladas e o interpretador escolhido. O SCIP pode ser utilizado sem licença comercial; o Gurobi requer uma licença válida, conforme descrito abaixo.
 
