@@ -12,7 +12,7 @@ A função objetivo minimiza a soma ponderada normalizada de capacidade reservad
 
 As dependências são importadas somente quando o respectivo solver é solicitado:
 
-Os comandos abaixo devem ser executados a partir da raiz do projeto (servem para dar diferentes dimensões de instâncias para teste da aplicação):
+Os comandos abaixo devem ser executados a partir da raiz do projeto, os quais servem para dar diferentes dimensões de instâncias para teste da aplicação:
 
 ```bash
 python3 -m solucaoExata.codigos.main --solver both
@@ -119,8 +119,8 @@ Os tempos de execução dependem do computador, das versões dos solvers e da li
 - [documentos/Enunciado.pdf](documentos/Enunciado.pdf): enunciado do projeto;
 - [documentos/relatorios/relatorioFinal/compilacaoOverleaf/relatorio.tex](documentos/relatorios/relatorioFinal/compilacaoOverleaf/relatorio.tex): fonte LaTeX do relatório técnico da modelagem e da resolução;
 - [documentos/relatorios/relatorioFinal/relatorioProjetoProgMat.pdf](documentos/relatorios/relatorioFinal/relatorioProjetoProgMat.pdf): versão compilada em PDF do relatório técnico final;
-- `documentos/relatorios/relatorioRascunhosPreliminares/`: versões preliminares e materiais de apoio do relatório;
-- `documentos/apresentacoes/`: apresentações do projeto (Entregas 1 e 2).
+- [documentos/relatorios/relatorioRascunhosPreliminares/](documentos/relatorios/relatorioRascunhosPreliminares/): versões preliminares e materiais de apoio do relatório;
+- [documentos/apresentacoes/](documentos/apresentacoes/): apresentações do projeto (Entregas 1 e 2).
 
 ### Organização do código
 

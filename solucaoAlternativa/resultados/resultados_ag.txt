@@ -18,10 +18,11 @@ ALGORITMO GENÉTICO
 configuracao_nome: A-S10
 status: FEASIBLE
 motivo_encerramento: estagnacao
-runtime: 0.0969159160158597
-tempo_convergencia: 0.0006096659926697612
+runtime: 0.09864595800172538
+tempo_convergencia: 0.0006357919774018228
 geracao_convergencia: 0
 seed: 42
+time_limit: 8.0
 pop_size: 100
 tol_melhora: 1e-06
 max_sem_melhora: 150
@@ -33,6 +34,8 @@ generations: 150
 crossovers: 4734
 mutations: 6628
 avaliacoes_efetivas: 11446
+exact_reference: 0.7349462365591397
+gap: 1.510618014486314e-16
 objective: 0.7349462365591398
 R: 288.0
 M: 112.0
@@ -68,7 +71,8 @@ CONCLUSOES
 ==========
 Solucao factivel encontrada pelo Algoritmo Genetico.
 Valor da funcao objetivo: 0.734946.
-Desempenho evolutivo: convergiu na geracao 0/150 em 0.000610 s (tempo total: 0.096916 s).
+Comparacao com referencia exata (0.734946): gap relativo de 0.00%.
+Desempenho evolutivo: convergiu na geracao 0/150 em 0.000636 s (tempo total: 0.098646 s).
 Encerramento: parada antecipada na geracao 150 (150 geracoes sem melhora > 1e-06).
 Analise de capacidade (R e M): reservou R=288.0 B de 288 B disponiveis (100.0% da SRAM total) e ocupou M=112.0 B em pools (38.9% da capacidade ativada).
 Analise de fragmentacao (F): F=68.0 B acumulados em 8 execucoes (media de 8.50 B por execucao).
