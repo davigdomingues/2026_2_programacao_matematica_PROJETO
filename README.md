@@ -4,7 +4,7 @@ Este trabalho tem como objetivo aprofundar o conhecimento em otimização inteir
 
 ## Solução exata
 
-O arquivo `solucaoExata/codigos/main.py` implementa a formulação descrita em `relatorio.tex`. A instância considera operações com demanda e duração, classes de memory pools e regiões de SRAM. O modelo decide a classe, o início das operações, a quantidade de blocos, a região de cada pool e as regiões utilizadas.
+O arquivo `solucaoExata/codigos/main.py` implementa a formulação descrita em `documentos/relatorios/relatorioFinal/compilacaoOverleaf/relatorio.tex`. A instância considera operações com demanda e duração, classes de memory pools e regiões de SRAM. O modelo decide a classe, o início das operações, a quantidade de blocos, a região de cada pool e as regiões utilizadas.
 
 A função objetivo minimiza a soma ponderada normalizada de capacidade reservada (`R`), memória ocupada (`M`) e fragmentação (`F`), com pesos `(0.6, 0.3, 0.1)`.
 
@@ -45,8 +45,8 @@ O comando `python3 -m main` não é válido na raiz, pois não existe um módulo
 #### Versões recomendadas
 
 - Python 3.10 ou superior;
-- Gurobi 11.x, com uma instalação de `gurobipy` compatível com a versão do Python;
-- PySCIPOpt 5.x, com uma instalação do SCIP compatível com a versão do Python.
+- Gurobi 13.x (ou 11.x+), com uma instalação de `gurobipy` compatível com a versão do Python;
+- PySCIPOpt 6.x (ou 5.x+), com uma instalação do SCIP compatível com a versão do Python.
 
 As versões de Gurobi e PySCIPOpt não são fixadas em um arquivo de dependências neste repositório. Portanto, deve-se confirmar a compatibilidade entre as versões instaladas e o interpretador escolhido. O SCIP pode ser utilizado sem licença comercial; o Gurobi requer uma licença válida, conforme descrito abaixo.
 
@@ -116,9 +116,11 @@ Os tempos de execução dependem do computador, das versões dos solvers e da li
 
 ## Documentação acadêmica
 
-- [Enunciado.pdf](Enunciado.pdf): enunciado do projeto;
-- [relatorio.tex](relatorio.tex): fonte LaTeX do relatório técnico da modelagem e da resolução;
-- `relatorioRascunhos/`: versões preliminares e materiais de apoio do relatório.
+- [documentos/Enunciado.pdf](documentos/Enunciado.pdf): enunciado do projeto;
+- [documentos/relatorios/relatorioFinal/compilacaoOverleaf/relatorio.tex](documentos/relatorios/relatorioFinal/compilacaoOverleaf/relatorio.tex): fonte LaTeX do relatório técnico da modelagem e da resolução;
+- [documentos/relatorios/relatorioFinal/relatorioProjetoProgMat.pdf](documentos/relatorios/relatorioFinal/relatorioProjetoProgMat.pdf): versão compilada em PDF do relatório técnico final;
+- `documentos/relatorios/relatorioRascunhosPreliminares/`: versões preliminares e materiais de apoio do relatório;
+- `documentos/apresentacoes/`: apresentações do projeto (Entregas 1 e 2).
 
 ### Organização do código
 
